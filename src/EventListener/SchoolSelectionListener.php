@@ -42,6 +42,12 @@ class SchoolSelectionListener
             'api_login_check',
             'app_school_show',
             'app_force_password_reset',
+            // Licence : l'activation doit rester accessible sans école sélectionnée
+            // (installation bloquée = le superadmin ne peut pas choisir d'école).
+            'app_licence_index',
+            'app_licence_activate',
+            'app_licence_issue',
+            'app_licence_add_payment',
             // Ajoute ici toutes les routes publiques ou de sécurité
         ];
 

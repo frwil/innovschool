@@ -31,6 +31,8 @@ services:
       MEMORY_LIMIT: 4096M
       PHP_MEMORY_LIMIT: 4096M
       SYMFONY_MEMORY_LIMIT: 4096M
+      APP_LICENSE_PUBLIC_KEY: '${APP_LICENSE_PUBLIC_KEY}'
+      APP_INSTALL_ID: '${APP_INSTALL_ID}'
     restart: unless-stopped
     healthcheck:
       test: ["CMD", "php", "-r", "echo 'PHP OK';"]
@@ -120,6 +122,8 @@ services:
       MEMORY_LIMIT: 4096M
       PHP_MEMORY_LIMIT: 4096M
       SYMFONY_MEMORY_LIMIT: 4096M
+      APP_LICENSE_PUBLIC_KEY: '${APP_LICENSE_PUBLIC_KEY}'
+      APP_INSTALL_ID: '${APP_INSTALL_ID}'
     restart: unless-stopped
     command: php bin/console messenger:consume async --time-limit=3600 --memory-limit=4096M --limit=50 --sleep=1000 -vv
 
