@@ -40,21 +40,27 @@ class AppExtension extends AbstractExtension implements GlobalsInterface
         $currentPeriod = $session && $session->has('period_id') ? $this->periodRepo->find($session->get('period_id')) : null;
 
         $isLicenseExpired = false;
-        if ($this->currentSchool) {
-            $license = $this->appLicenseRepo->findOneBy(['school' => $this->currentSchool, 'enabled' => true]);
+        $license = $this->appLicenseRepo->findInstallationLicense();
+        $licenseSummary = [
+            'hasLicense'    => $license !== null,
+            'configured'    => $this->licenseManager->isConfigured(),
+            'valid'         => false,
+            'unlimited'     => false,
+            'expired'       => false,
+            'unsigned'      => false,
+            'compromised'   => false,
+            'remainingDays' => null,
+            'end'           => null,
+        ];
+        if ($license) {
+            $licenseSummary = array_merge($licenseSummary, $this->licenseManager->getLicenseInfo($license));
             try {
-                if ($license) {
-                    if ($license->getLicenceDuration() == 0) {
-                        $isLicenseExpired = false;
-                    } else {
-                        $this->licenseManager->checkLicense($this->currentSchool, $license);
-                    }
-                } else {
-                    $isLicenseExpired = true;
-                }
+                $this->licenseManager->checkLicense($license);
             } catch (\Exception $e) {
                 $isLicenseExpired = true;
             }
+        } else {
+            $isLicenseExpired = true;
         }
 
         return [
@@ -63,6 +69,7 @@ class AppExtension extends AbstractExtension implements GlobalsInterface
             'currentSchool' => $this->currentSchool,
             'currentPeriod' => $currentPeriod,
             'isLicenseExpired' => $isLicenseExpired,
+            'licenseSummary' => $licenseSummary,
             'isGranted' => function ($role) {
                 return $this->security->isGranted($role);
             },

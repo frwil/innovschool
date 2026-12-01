@@ -102,6 +102,29 @@
 					</li>
 				</ul>
 				<ul class="navbar-nav">
+					{% if app.user and licenseSummary is defined %}
+					<li class="navbar-item header-license d-flex align-items-center" style="margin-right:8px;">
+						{% if is_granted('perm', 'licence.view') %}
+						<a href="{{ path('app_licence_index') }}" title="Voir la licence" style="text-decoration:none;">
+						{% endif %}
+							{% if not licenseSummary.hasLicense %}
+								<span class="badge bg-danger" style="font-size:10pt; padding:9px 12px;">
+									<i class="fa fa-key"></i> Aucune licence</span>
+							{% elseif licenseSummary.valid and licenseSummary.unlimited %}
+								<span class="badge bg-success" style="font-size:10pt; padding:9px 12px;">
+									<i class="fa fa-key"></i> Licence illimitée</span>
+							{% elseif licenseSummary.valid %}
+								<span class="badge bg-success" style="font-size:10pt; padding:9px 12px;">
+									<i class="fa fa-key"></i> Licence : {{ licenseSummary.remainingDays }} j restants</span>
+							{% else %}
+								<span class="badge bg-danger" style="font-size:10pt; padding:9px 12px;">
+									<i class="fa fa-key"></i> Licence expirée / invalide</span>
+							{% endif %}
+						{% if is_granted('perm', 'licence.view') %}
+						</a>
+						{% endif %}
+					</li>
+					{% endif %}
 					<li class="navbar-item dropdown header-admin">
 						<a class="navbar-nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown"
 							aria-expanded="false">
@@ -571,6 +594,14 @@
 							<a data-turbo="false" href="{{path('app_school_index')}}" class="nav-link">
 								<i class="fa fa-cogs"></i>
 								<span>Gérer les établissements</span>
+							</a>
+						</li>
+						{% endif %}
+						{% if is_granted('perm', 'licence.view') %}
+						<li class="nav-item">
+							<a data-turbo="false" href="{{path('app_licence_index')}}" class="nav-link">
+								<i class="fa fa-key"></i>
+								<span>Licence</span>
 							</a>
 						</li>
 						{% endif %}

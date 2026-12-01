@@ -1,8 +1,14 @@
 {% extends 'base.html.twig' %}
 {% block body %}
-<div class="alert alert-danger mt-5 text-center">
-    <h2>Licence expirée</h2>
-    <p>{{ message }}</p>
-    <p>Veuillez contacter un administrateur pour renouveler la licence.</p>
+<div class="container mt-5">
+	<div class="row justify-content-center">
+		<div class="col-md-8">
+			<div class="alert alert-danger border-2 border-danger rounded text-center">
+				<h2 class="text-danger"><i class="fa fa-lock"></i> Licence bloquée</h2>
+				<p>{{ message }}</p>
+				<p>Veuillez contacter l'administrateur de l'établissement pour renouveler la licence.</p>
+			</div>
+		</div>
+	</div>
 </div>
 {% endblock %}

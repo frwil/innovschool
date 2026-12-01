@@ -2,8 +2,8 @@
 {% extends 'base.up.html.twig' %}
 {% block body %}
 <div class="container mt-5 border" style="width: 50%; margin: auto; background: #fff; padding: 20px; border-radius: 10px;">
-    <h2>{% if (schools|length == 0) or (periods|length == 0) %}Créez{% else %}Choisissez{% endif %} votre {% if schools|length ==0 %} établissement {% elseif periods|length ==0 %} année scolaire {% else %} établissement et année scolaire {% endif %}</h2>
-    {% if schools|length == 0 %}
+    <h2>{% if (schools|length == 0 and is_granted('perm','schools.create')) or (periods|length == 0) %}Créez{% else %}Choisissez{% endif %} votre {% if schools|length ==0 %} établissement {% elseif periods|length ==0 %} année scolaire {% else %} établissement et année scolaire {% endif %}</h2>
+    {% if schools|length == 0 and is_granted('perm', 'schools.create') %}
         <div class="alert alert-warning">Aucun établissement n'existe pour le moment.</div>
         {# Formulaire de création d'école #}
         <form id="create-school-form" method="post" enctype="multipart/form-data">
@@ -103,6 +103,12 @@
             });
         });
         </script>
+    {% elseif schools|length == 0 %}
+        {# Utilisateur sans aucune école liée (et sans droit de création) #}
+        <div class="alert alert-info">
+            Aucun établissement ne vous est accessible pour le moment.<br>
+            Contactez l'administrateur de l'application pour qu'il vous rattache à un établissement.
+        </div>
     {% elseif periods|length == 0 %}
         <div class="alert alert-warning">Aucune année scolaire n'existe pour le moment.</div>
         {# Formulaire de création d'année scolaire #}

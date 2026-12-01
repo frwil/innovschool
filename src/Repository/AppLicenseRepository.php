@@ -12,5 +12,12 @@ class AppLicenseRepository extends ServiceEntityRepository
         parent::__construct($registry, AppLicense::class);
     }
 
-    // Add custom methods here if needed
+    /**
+     * La licence d'installation : unique ligne active non liée à une école.
+     * Les lignes par école (ancien modèle) sont ignorées.
+     */
+    public function findInstallationLicense(): ?AppLicense
+    {
+        return $this->findOneBy(['school' => null, 'enabled' => true]);
+    }
 }

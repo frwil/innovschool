@@ -21,7 +21,6 @@ use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 use App\Service\ImageOptimizerService;
-use App\Service\LicenseManager;
 use Doctrine\ORM\EntityManager;
 use App\Service\OperationLogger;
 use Symfony\Component\HttpFoundation\Session\Session;
@@ -44,23 +43,13 @@ final class SchoolController extends AbstractController
     
     #[Route('/school',name: 'app_school_index', methods: ['GET'])]
     public function index(
-        SchoolRepository $schoolRepository,
-        \App\Repository\AppLicenseRepository $appLicenseRepo
+        SchoolRepository $schoolRepository
     ): Response
     {
         $this->denyAccessUnlessGranted('perm', 'schools.view');
 
-        $schools= $schoolRepository->findAll();
-        $schoolsIds= [];
-        foreach ($schools as $school) {
-            $schoolsIds[] = $school->getId();
-        }
-        $licenses = $appLicenseRepo->findBy(['school' => $schoolsIds,'enabled' => true]);
-        
-        
         return $this->render('school/index.html.twig', [
             'schools' => $schoolRepository->findAll(),
-            'licenses' => $licenses,
         ]);
     }
 
@@ -71,7 +60,6 @@ final class SchoolController extends AbstractController
         UserPasswordHasherInterface $passwordHasher,
         EmailGeneratorService $emailGenerator,
         ImageOptimizer $imageOptimizer,
-        LicenseManager $licenseManager,
         OperationLogger $operationLogger,
         SessionInterface $session
     ): Response {
@@ -115,23 +103,11 @@ final class SchoolController extends AbstractController
 
             $entityManager->persist($school);
 
-            // Création d'une licence d'évaluation de 30 jours pour l'école
-            $license = new \App\Entity\AppLicense();
-            $license->setSchool($school);
-            $license->setLicenceStartAt(new \DateTime());
-            $license->setLicenceAmount(0);
-            $license->setEnabled(true); // La licence d'évaluation est active par défaut
-            $license->setLicenseType('trial'); // Si tu as ce champ
-            $license->setLicenseHash(hash('sha256', uniqid($school->getAcronym(), true)));
-            $school->setLicenseHash($licenseManager->generateLicenseHash($license));
-
-            $entityManager->persist($license);
-
             $entityManager->flush();
 
             // Log l'opération de création d'école
             $operationLogger->log(
-                'CREATION LICENSE', // Type d'opération
+                'CREATION ECOLE', // Type d'opération
                 'SUCCESS',  // Statut
                 'School',   // Nom de l'entité
                 $school->getId(), // ID de l'entité

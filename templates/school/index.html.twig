@@ -21,9 +21,6 @@
 			<tr>
 				<th>Nom</th>
 				<th>Adresse</th>
-				<th>Souscription</th>
-				<th>Facturation</th>
-				<th>Reste à payer</th>
 				<th>Date d'ajout</th>
 				{% if is_granted('ROLE_ADMIN') or is_granted('ROLE_SUPER_ADMIN') %}
 					<th>Actions</th>
@@ -37,47 +34,6 @@
 						<a href="{{ path('app_school_edit', {'id': school.id}) }}">{{ school.name }}</a>
 					</td>
 					<td>{{ school.address }}</td>
-					<td>
-						{% set is_subscribed = false %}
-							
-						{% for license in licenses %}
-							{% if license.school.id == school.id %}
-								{% set is_subscribed = true %}
-								{% if license.isTrial %}
-									<span class="badge badge-warning">Essai</span>
-									{{ license.licenseEndDate|date('d M Y') }}
-								{% else %}
-									{# CORRECTION : licenceDuration au lieu de licenseDuration #}
-									{% if license.licenceDuration == 0 %}
-										<span class="badge badge-success">Illimité</span>
-									{% else %}
-										<span class="badge badge-danger">Licence expirée</span>
-									{% endif %}
-								{% endif %}
-							{% endif %}
-						{% endfor %}
-						{% if is_subscribed == false %}
-							<span class="badge badge-secondary">Aucune Licence</span>
-						{% endif %}
-					</td>
-					<td>
-						{% set payments = 0 %}
-						{% set amount = 0 %}
-						{% for license in licenses %}
-							{% if license.school.id == school.id %}
-								{% set amount = license.licenceAmount %}
-								{% for payment in license.payments %}
-									{% set payments = payments + payment.paymentAmount %}
-								{% endfor %}
-							{% endif %}
-						{% endfor %}
-						{{payments}}
-						/
-						{{amount}}
-					</td>
-					<td>
-						{{(amount - payments)}}
-					</td>
 					<td>{{ school.createdAt ? school.createdAt|date('d M Y') : '' }}</td>
 					{% if is_granted('ROLE_ADMIN') or is_granted('ROLE_SUPER_ADMIN') %}
 						<td>

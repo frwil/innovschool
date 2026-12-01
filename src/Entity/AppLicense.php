@@ -28,8 +28,13 @@ class AppLicense
     #[ORM\Column(type: "string", length: 255)]
     private string $licenseHash;
 
+    /**
+     * Null pour la licence d'installation (une seule clé active couvre
+     * toute l'application). Les lignes liées à une école sont héritées
+     * de l'ancien modèle et ignorées par la vérification.
+     */
     #[ORM\ManyToOne(targetEntity: School::class, inversedBy: 'licenses')]
-    #[ORM\JoinColumn(nullable: false)]
+    #[ORM\JoinColumn(nullable: true)]
     private ?School $school = null;
 
     #[ORM\Column(type: "boolean", options: ["default" => false])]
@@ -43,6 +48,24 @@ class AppLicense
 
     #[ORM\Column(type: "string", length: 20, options: ["default" => "trial"])]
     private string $licenseType = 'trial';
+
+    /**
+     * Document signé (JSON canonique) : source de vérité de la validité.
+     * Les colonnes de dates/durée ci-dessus ne sont qu'un miroir d'affichage.
+     */
+    #[ORM\Column(type: "text", nullable: true)]
+    private ?string $payload = null;
+
+    /** Signature Ed25519 du payload (base64). */
+    #[ORM\Column(type: "string", length: 255, nullable: true)]
+    private ?string $signature = null;
+
+    /** Dernière vérification réussie — détecte un retour arrière de l'horloge hôte. */
+    #[ORM\Column(type: "datetime", nullable: true)]
+    private ?\DateTimeInterface $lastCheckedAt = null;
+
+    /** Cache du payload décodé (invalidé par setPayload). */
+    private ?array $decodedPayload = null;
 
     #[ORM\PrePersist]
     public function onPrePersist(): void
@@ -120,7 +143,7 @@ class AppLicense
 
     public function setLicenseHash(string $licenseHash): self
     {
-        $this->licenseHash = hash('sha256', uniqid(str_replace(' ','',$licenseHash), true));
+        $this->licenseHash = $licenseHash;
         return $this;
     }
 
@@ -180,12 +203,69 @@ class AppLicense
         return $this;
     }
 
-    public function onUse(): bool
+    public function getPayload(): ?string
     {
-        $now = new \DateTime();
-        $start = $this->licenceStartAt instanceof \DateTimeInterface ? \DateTime::createFromFormat('Y-m-d H:i:s', $this->licenceStartAt->format('Y-m-d H:i:s')) : new \DateTime();
-        $trialEndDate = $start->modify("+{$this->licenceDuration} days");
-        return $now < $trialEndDate && $this->enabled;
+        return $this->payload;
+    }
+
+    public function setPayload(?string $payload): self
+    {
+        $this->payload = $payload;
+        $this->decodedPayload = null;
+        return $this;
+    }
+
+    public function getSignature(): ?string
+    {
+        return $this->signature;
+    }
+
+    public function setSignature(?string $signature): self
+    {
+        $this->signature = $signature;
+        return $this;
+    }
+
+    public function getLastCheckedAt(): ?\DateTimeInterface
+    {
+        return $this->lastCheckedAt;
+    }
+
+    public function setLastCheckedAt(?\DateTimeInterface $lastCheckedAt): self
+    {
+        $this->lastCheckedAt = $lastCheckedAt;
+        return $this;
+    }
+
+    /**
+     * Payload décodé (validé), ou null si la licence n'est pas signée.
+     * Le décodage est mis en cache ; toute la validité est relue du payload.
+     */
+    public function getPayloadData(): ?array
+    {
+        if ($this->payload === null) {
+            return null;
+        }
+        if ($this->decodedPayload === null) {
+            try {
+                $this->decodedPayload = \App\Service\LicenseCrypto::parsePayload($this->payload);
+            } catch (\InvalidArgumentException) {
+                $this->decodedPayload = false;
+            }
+        }
+        return $this->decodedPayload ?: null;
+    }
+
+    /** Le mode illimité vit dans le payload signé, pas dans la durée en base. */
+    public function isUnlimited(): bool
+    {
+        $data = $this->getPayloadData();
+        return $data !== null && ($data['unlimited'] ?? false) === true;
+    }
+
+    public function isTrial(): bool
+    {
+        return $this->licenseType === 'trial';
     }
 
     public function getLicenseType(): string
@@ -201,11 +281,6 @@ class AppLicense
         }
         $this->licenseType = $licenseType;
         return $this;
-    }
-
-    public function isTrial(): bool
-    {
-        return $this->licenseType === 'trial';
     }
 
     public function isPro(): bool

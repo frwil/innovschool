@@ -14,8 +14,7 @@ use Doctrine\ORM\EntityManagerInterface;
 use App\Service\ImageOptimizer; // à ajouter en haut
 use App\Service\OperationLogger; // <-- Ajout ici
 use App\Entity\SchoolStudyType;
-use App\Service\LicenseManager; // <-- Ajout ici
-use App\Entity\AppLicense;
+use App\Repository\UserBaseConfigurationsRepository;
 use Symfony\Component\Validator\Validator\ValidatorInterface;
 
 
@@ -28,22 +27,54 @@ class SchoolSwitchController extends AbstractController
         StudiesTypeRepository $studiesTypeRepo, // <-- Add this
         Request $request,
         SessionInterface $session,
-        EntityManagerInterface $em
+        EntityManagerInterface $em,
+        UserBaseConfigurationsRepository $userConfigRepo
     ) {
-        if(in_array('ROLE_SUPER_ADMIN',$this->getUser()->getRoles())) {
-            // Si l'utilisateur est super admin, on récupère toutes les écoles
-            // Sinon, on récupère uniquement les écoles accessibles à l'utilisateur
-            // (c'est-à-dire celles qui ne sont pas marquées comme admin-only)
-        $schools = $schoolRepo->findAll();
-        } else {
+        $user = $this->getUser();
+        $roles = $user ? $user->getRoles() : [];
+
+        if (in_array('ROLE_SUPER_ADMIN', $roles, true)) {
+            // Le superadmin voit toutes les écoles.
+            $schools = $schoolRepo->findAll();
+        } elseif (in_array('ROLE_ADMIN', $roles, true)) {
+            // Comportement hérité pour l'admin : toutes les écoles non admin-only.
             $schools = $schoolRepo->findBy(['adminOnly' => false]);
+        } else {
+            // Un utilisateur ne voit QUE les écoles auxquelles il est lié
+            // (user.school_id + lignes user_base_configuration).
+            $schools = [];
+            $linkedIds = [];
+            if ($user) {
+                if ($user->getSchool()) {
+                    $linkedIds[$user->getSchool()->getId()] = $user->getSchool();
+                }
+                foreach ($userConfigRepo->findByUser($user->getId()) as $config) {
+                    if ($config->getSchool()) {
+                        $linkedIds[$config->getSchool()->getId()] = $config->getSchool();
+                    }
+                }
+                foreach ($linkedIds as $school) {
+                    if (!$school->isAdminOnly()) {
+                        $schools[] = $school;
+                    }
+                }
+            }
         }
         $periods = $schoolPeriodRepository->findAll(); // Récupération des périodes scolaires
         $studytypes = $studiesTypeRepo->findAll();
 
         if ($request->isMethod('POST')) {
-            $schoolId = $request->request->get('school_id');
-            $periodId = $request->request->get('period_id');
+            $schoolId = (int) $request->request->get('school_id');
+            $periodId = (int) $request->request->get('period_id');
+
+            // Le choix doit rester dans les écoles visibles pour cet utilisateur.
+            $allowed = array_map(fn(School $s) => $s->getId(), $schools);
+            if (!in_array('ROLE_SUPER_ADMIN', $roles, true) && !in_array('ROLE_ADMIN', $roles, true)
+                && !in_array($schoolId, $allowed, true)) {
+                $this->addFlash('danger', 'Vous ne pouvez pas accéder à cet établissement.');
+                return $this->redirectToRoute('app_choose_school');
+            }
+
             $session->set('school_id', $schoolId);
             $session->set('period_id', $periodId);
             $periodes = $schoolPeriodRepository->findBy(['enabled' => true]);
@@ -81,8 +112,7 @@ class SchoolSwitchController extends AbstractController
         EntityManagerInterface $em,
         ImageOptimizer $imageOptimizer,
         OperationLogger $operationLogger,
-        StudiesTypeRepository $studiesTypeRepo,
-        LicenseManager $licenseManager // <-- Ajout ici
+        StudiesTypeRepository $studiesTypeRepo
     ) {
         if (!$this->isGranted('perm', 'schools.create')) {
             return $this->json(['success' => false, 'message' => 'Accès refusé'], 403);
@@ -110,10 +140,6 @@ class SchoolSwitchController extends AbstractController
         $school->setContactEmail($contactEmail);
         $school->setContactPhone($contactPhone);
         $school->setCreatedAt(new \DateTime());
-        
-        
-        $licenseHash = $licenseManager->generateLicenseHash($school);
-        $school->setLicenseHash($licenseHash);
 
         // Gestion du logo (optionnel)
         if ($logoFile) {
@@ -157,19 +183,8 @@ class SchoolSwitchController extends AbstractController
         }
         $em->flush();
 
-        // Création d'une licence d'évaluation de 30 jours pour l'école
-        $license = new AppLicense();
-        $license->setSchool($school);
-        $license->setLicenceStartAt(new \DateTime());
-        $license->setLicenceDuration(30);
-        $license->setLicenceAmount(100000);
-        $license->setEnabled(true); // La licence d'évaluation est active par défaut
-
-        // Génération d'un hash unique pour la licence
-        $license->setLicenseHash(hash('sha256', uniqid('', true)));
-
-        $em->persist($license);
-        $em->flush();
+        // La licence couvre l'INSTALLATION entière : aucune licence par école.
+        // L'activation se fait sur la page Licence (app_licence_index).
 
         // Enregistrement du log APRÈS toutes les opérations
         $operationLogger->log(

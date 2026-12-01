@@ -1,14 +1,40 @@
 {% extends 'base.html.twig' %}
 {% block body %}
-<div class="alert alert-danger border-2 border-danger rounded mt-5 text-center">
-    <h2 class="text-danger">Licence expirée</h2>
-    <p>{{ message }}</p>
-    <form method="post" action="{{ path('app_renew_license') }}">
-        <div class="form-group">
-            <label for="license_token">Nouveau token de licence - {{ licenceStartAt|date('Y-m-d h:i:s') }}</label>
-            <input type="text" name="license_token" id="license_token" class="form-control" required value="{{ token }}">
-        </div>
-        <button type="submit" class="btn btn-primary mt-3">Valider</button>
-    </form>
+<div class="container mt-5">
+	<div class="row justify-content-center">
+		<div class="col-md-8">
+			<div class="alert alert-danger border-2 border-danger rounded text-center">
+				<h2 class="text-danger"><i class="fa fa-lock"></i> Licence bloquée</h2>
+				<p>{{ message }}</p>
+			</div>
+
+			<div class="card">
+				<div class="card-header bg-dark text-white">
+					<i class="fa fa-unlock-alt"></i> Activer une clé de licence
+				</div>
+				<div class="card-body">
+					<p>Deux options :</p>
+					<ul>
+						<li><strong>Importer un fichier de licence</strong> (<code>.license</code>) généré par l'éditeur
+							sur une autre machine avec la clé privée ;</li>
+						<li>ou <strong>générer la clé sur place</strong> depuis la page
+							<a href="{{ path('app_licence_index') }}">Licence</a> en fournissant la clé privée.</li>
+					</ul>
+					<form method="post" action="{{ path('app_licence_activate') }}" enctype="multipart/form-data" class="row g-2 align-items-center">
+						<input type="hidden" name="_token" value="{{ csrf_token('licence_activate') }}">
+						<div class="col-md-7">
+							<input type="file" name="license_file" class="form-control" accept=".license,.json" required>
+						</div>
+						<div class="col-md-3">
+							<button type="submit" class="btn btn-primary w-100">Activer</button>
+						</div>
+						<div class="col-md-2">
+							<a href="{{ path('app_licence_index') }}" class="btn btn-outline-dark w-100">Détails</a>
+						</div>
+					</form>
+				</div>
+			</div>
+		</div>
+	</div>
 </div>
 {% endblock %}

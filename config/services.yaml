@@ -49,8 +49,8 @@ services:
 
     App\Service\LicenseManager:
         arguments:
-            $secret: '%env(APP_LICENSE_SECRET)%'
-            $httpClient: '@?http_client'
+            $publicKeyB64: '%env(APP_LICENSE_PUBLIC_KEY)%'
+            $installId: '%env(APP_INSTALL_ID)%'
 
     App\EventListener\SchoolSelectionListener:
         tags:
