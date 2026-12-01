@@ -32,6 +32,9 @@ class GlobalTemplateVariablesSubscriber implements EventSubscriberInterface
         'app_licence_activate',
         'app_licence_issue',
         'app_licence_add_payment',
+        // Wizard d'installation (pas de licence à la première installation)
+        'app_install',
+        'app_install_action',
     ];
 
     public function __construct(

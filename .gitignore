@@ -34,6 +34,9 @@
 **/.DS_Store
 /.claude/
 /.ash_history
+# Marqueur d'installation : sa présence = app installée ; sa suppression
+# relance le wizard /install (voir InstallationCheckListener).
+/installed.lock
 # Archives de sauvegarde
 *.7z
 *.zip

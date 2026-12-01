@@ -48,6 +48,9 @@ class SchoolSelectionListener
             'app_licence_activate',
             'app_licence_issue',
             'app_licence_add_payment',
+            // Wizard d'installation (GET + POST)
+            'app_install',
+            'app_install_action',
             // Ajoute ici toutes les routes publiques ou de sécurité
         ];
 

@@ -5,6 +5,55 @@ Une **seule clé de licence active couvre toute l'application sur une machine**
 l'application se bloque** (page d'activation pour le superadmin, message
 « contactez l'administrateur » pour les autres), y compris le sélecteur d'école.
 
+## Première installation (wizard)
+
+La première installation passe par un assistant en deux parties :
+
+**1. Côté hôte — `setup.bat`** (à lancer sur la machine) :
+- vérifie que Docker Desktop est installé et démarré (le démarre au besoin) ;
+- lance les conteneurs (`docker compose up -d`) et attend que php soit sain ;
+- applique les migrations ;
+- génère `APP_INSTALL_ID` dans `.env` s'il manque (identifiant unique de la
+  machine) et propose de coller `APP_LICENSE_PUBLIC_KEY` (fournie par
+  l'éditeur) ;
+- recharge les conteneurs si l'environnement a changé, puis ouvre
+  `http://localhost:8000/install`.
+
+**2. Côté web — wizard `/install`** (6 étapes) :
+1. Vérifications : PHP + extensions (sodium, pdo_mysql…), connexion MySQL,
+   Redis, écriture var/, présence APP_INSTALL_ID / APP_LICENSE_PUBLIC_KEY
+   (génération de l'identifiant possible en 1 clic) ;
+2. Compte superadmin (créé avec le mot de passe choisi si absent) ;
+3. Établissement (créé si absent) ;
+4. Année scolaire (créée si absente) ;
+5. Protection MySQL : changement du mot de passe root (`ALTER USER` +
+   mise à jour de `.env`/`.env.prod` + rechargement PHP-FPM + rollback en cas
+   d'échec) — **obligatoire tant que le mot de passe est la valeur par défaut** ;
+6. Licence : affiche l'identifiant d'installation et active la clé signée
+   (import du fichier `.license` ou génération sur place avec la clé privée).
+   **Aucun temps de licence n'est jamais accordé localement** : sans clé
+   signée valide, la finalisation est impossible.
+
+La finalisation écrit le marqueur `installed.lock` (racine du projet,
+gitignoré) ; `setup.bat` détecte sa création et recharge une dernière fois les
+conteneurs.
+
+### Réinstallation (fichier `installed.lock` supprimé)
+
+Toute l'application redirige vers `/install`. Le wizard détecte la base
+peuplée et propose :
+- **configurer sans rien supprimer**, ou
+- **réinitialiser** : TOUTES les données sont supprimées (élèves, notes,
+  paiements, écoles…) **sauf le(s) compte(s) superadmin**, après confirmation
+  par le mot de passe d'un superadmin actuel.
+
+Après réinitialisation, l'identifiant d'installation (`APP_INSTALL_ID`, dans
+`.env`, hors base) **ne change pas** : une réinstallation ne redonne jamais de
+temps de licence — la machine doit réactiver une clé signée pour le même
+identifiant, et l'éditeur contrôle l'octroi. (Exporter la base, réinstaller et
+la réimporter n'apporte rien non plus : la licence signée, bornée par ses
+dates, voyage avec la base exportée.)
+
 ## Principe de sécurité
 
 - **Signature Ed25519** (ext-sodium, incluse dans PHP ≥ 7.2) : le serveur ne

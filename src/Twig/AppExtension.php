@@ -36,11 +36,25 @@ class AppExtension extends AbstractExtension implements GlobalsInterface
     public function getGlobals(): array
     {
         $session = $this->requestStack->getSession();
-        $this->currentSchool = $session && $session->has('school_id') ? $this->schoolRepo->find($session->get('school_id')) : null;
-        $currentPeriod = $session && $session->has('period_id') ? $this->periodRepo->find($session->get('period_id')) : null;
+
+        // Toutes les lectures en base sont protégées : la page /install doit
+        // rester affichable même si MySQL est injoignable (premier démarrage).
+        $this->currentSchool = null;
+        $currentPeriod = null;
+        try {
+            $this->currentSchool = $session && $session->has('school_id') ? $this->schoolRepo->find($session->get('school_id')) : null;
+            $currentPeriod = $session && $session->has('period_id') ? $this->periodRepo->find($session->get('period_id')) : null;
+        } catch (\Throwable $e) {
+        }
 
         $isLicenseExpired = false;
-        $license = $this->appLicenseRepo->findInstallationLicense();
+        $license = null;
+        try {
+            $license = $this->appLicenseRepo->findInstallationLicense();
+        } catch (\Throwable $e) {
+            // Base indisponible (ex. wizard d'installation avant la mise en route
+            // de MySQL) : ne pas faire échouer le rendu.
+        }
         $licenseSummary = [
             'hasLicense'    => $license !== null,
             'configured'    => $this->licenseManager->isConfigured(),
@@ -53,8 +67,8 @@ class AppExtension extends AbstractExtension implements GlobalsInterface
             'end'           => null,
         ];
         if ($license) {
-            $licenseSummary = array_merge($licenseSummary, $this->licenseManager->getLicenseInfo($license));
             try {
+                $licenseSummary = array_merge($licenseSummary, $this->licenseManager->getLicenseInfo($license));
                 $this->licenseManager->checkLicense($license);
             } catch (\Exception $e) {
                 $isLicenseExpired = true;
@@ -63,9 +77,17 @@ class AppExtension extends AbstractExtension implements GlobalsInterface
             $isLicenseExpired = true;
         }
 
+        try {
+            $schools = $this->schoolRepo->findAll();
+            $periods = $this->periodRepo->findAll();
+        } catch (\Throwable $e) {
+            $schools = [];
+            $periods = [];
+        }
+
         return [
-            'schools' => $this->schoolRepo->findAll(),
-            'periods' => $this->periodRepo->findAll(),
+            'schools' => $schools,
+            'periods' => $periods,
             'currentSchool' => $this->currentSchool,
             'currentPeriod' => $currentPeriod,
             'isLicenseExpired' => $isLicenseExpired,
