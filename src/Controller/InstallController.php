@@ -417,9 +417,9 @@ class InstallController extends AbstractController
         ];
 
         // État des données de base
-        $hasSuperadmin = $this->countWhere(User::class, "roles LIKE '%\"ROLE_SUPER_ADMIN\"%'") > 0;
+        $hasSuperadmin = $this->countWhere(User::class, "e.roles LIKE '%\"ROLE_SUPER_ADMIN\"%'") > 0;
         $schoolCount   = $this->countWhere(School::class);
-        $periodCount   = $this->countWhere(SchoolPeriod::class, 'enabled = 1');
+        $periodCount   = $this->countWhere(SchoolPeriod::class, 'e.enabled = 1');
 
         // Licence
         $license = null;
@@ -459,6 +459,10 @@ class InstallController extends AbstractController
         ];
     }
 
+    /**
+     * ⚠️ Le $where DOIT être préfixé par l'alias « e. » (ex. « e.enabled = 1 ») :
+     * un champ nu lève une erreur DQL, silencieusement avalée ici → compteur à 0.
+     */
     private function countWhere(string $entityClass, ?string $where = null): int
     {
         try {
