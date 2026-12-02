@@ -4,6 +4,7 @@ namespace App\Controller;
 
 use App\Contract\GenderEnum;
 use App\Entity\School;
+use App\Entity\SchoolClassPeriod;
 use App\Entity\SchoolPeriod;
 use App\Entity\User;
 use App\EventSubscriber\FpmReloadSubscriber;
@@ -329,6 +330,10 @@ class InstallController extends AbstractController
             $conn->executeStatement('SET FOREIGN_KEY_CHECKS = 1');
         }
 
+        // Après réinitialisation, la machine repart d'un état vierge :
+        // le marqueur de finalisation précédente n'a plus de raison d'être.
+        @unlink($this->projectDir . '/installed.marker');
+
         $this->addFlash('success', 'Base de données réinitialisée : toutes les données ont été supprimées, seul(s) le(s) compte(s) superadmin sont conservés.');
     }
 
@@ -342,12 +347,25 @@ class InstallController extends AbstractController
         if (!$data['dbProtected']) {
             throw new \InvalidArgumentException('Impossible de terminer : changez d\'abord le mot de passe MySQL (toujours à la valeur par défaut).');
         }
+        if (!$data['hasSuperadmin']) {
+            throw new \InvalidArgumentException('Impossible de terminer : aucun compte superadmin (étape 2). Sans lui, personne ne peut se connecter — ni réinitialiser.');
+        }
+        if ($data['schoolCount'] < 1) {
+            throw new \InvalidArgumentException('Impossible de terminer : aucun établissement (étape 3).');
+        }
+        if ($data['periodCount'] < 1) {
+            throw new \InvalidArgumentException('Impossible de terminer : aucune année scolaire (étape 4).');
+        }
 
         $lock = $this->projectDir . '/installed.lock';
         file_put_contents($lock, json_encode([
             'installed_at' => (new \DateTimeImmutable())->format('c'),
             'install_id'   => $this->licenseManager->getInstallId(),
         ], JSON_PRETTY_PRINT));
+        // Marqueur de « finalisation déjà effectuée au moins une fois » :
+        // distinct d'installed.lock (supprimé pour réinstaller), il permet au
+        // wizard de distinguer une réinstallation d'une première installation.
+        file_put_contents($this->projectDir . '/installed.marker', (new \DateTimeImmutable())->format('c'));
 
         $this->addFlash('success', 'Installation terminée ! L\'application est prête.');
     }
@@ -437,7 +455,7 @@ class InstallController extends AbstractController
             'installId'     => $this->licenseManager->getInstallId(),
             'dbDsn'         => $dsn,
             'dbProtected'   => $dsn !== null && $dsn['password'] !== 'root',
-            'hasData'       => $schoolCount > 0 || $this->countWhere(User::class) > 0,
+            'hasData'       => $this->hasPreviousInstallation(),
         ];
     }
 
@@ -452,6 +470,24 @@ class InstallController extends AbstractController
         } catch (\Throwable) {
             return 0;
         }
+    }
+
+    /**
+     * Une installation existante est détectée uniquement si :
+     * - la machine a déjà été finalisée au moins une fois (marqueur posé par
+     *   finish(), conservé quand installed.lock est supprimé pour réinstaller), ou
+     * - la base contient des données que le wizard ne crée jamais (des classes).
+     * Les créations du wizard lui-même (superadmin, établissement, année,
+     * licence) ne déclenchent donc PAS la carte « installation existante »
+     * pendant une première installation.
+     */
+    private function hasPreviousInstallation(): bool
+    {
+        if (is_file($this->projectDir . '/installed.marker')) {
+            return true;
+        }
+
+        return $this->countWhere(SchoolClassPeriod::class) > 0;
     }
 
     private function findSuperadminNames(): array

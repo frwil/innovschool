@@ -22,6 +22,19 @@
 			{% endfor %}
 		{% endfor %}
 
+		{# ── Progression des étapes : une étape n'est déverrouillée que si les précédentes sont validées ── #}
+		{% set envOk = checks.php.ok and checks.sodium.ok and checks.mysql.ok and checks.var_writable.ok and checks.install_id.ok and checks.public_key.ok %}
+		{% set step1 = envOk %}
+		{% set step2 = hasSuperadmin %}
+		{% set step3 = schoolCount > 0 %}
+		{% set step4 = periodCount > 0 %}
+		{% set step5 = dbProtected %}
+		{% set unlock2 = step1 %}
+		{% set unlock3 = step1 and step2 %}
+		{% set unlock4 = step1 and step2 and step3 %}
+		{% set unlock5 = step1 and step2 and step3 and step4 %}
+		{% set unlock6 = step1 and step2 and step3 and step4 and step5 %}
+
 		{# ── Réinstallation détectée ─────────────────────────────────────── #}
 		{% if hasData %}
 		<div class="card border-danger mb-4">
@@ -51,7 +64,10 @@
 
 		{# ── 1. Environnement ────────────────────────────────────────────── #}
 		<div class="card mb-4">
-			<div class="card-header bg-dark text-white"><i class="fa fa-stethoscope"></i> 1. Vérifications de l'environnement</div>
+			<div class="card-header bg-dark text-white d-flex justify-content-between align-items-center">
+				<span><i class="fa fa-stethoscope"></i> 1. Vérifications de l'environnement</span>
+				{% if step1 %}<span class="badge bg-success">✓ OK</span>{% else %}<span class="badge bg-danger">À corriger</span>{% endif %}
+			</div>
 			<div class="card-body">
 				<table class="table table-sm align-middle mb-3">
 					<tbody>
@@ -84,13 +100,16 @@
 
 		{# ── 2. Superadmin ───────────────────────────────────────────────── #}
 		<div class="card mb-4">
-			<div class="card-header bg-dark text-white"><i class="fa fa-user-shield"></i> 2. Compte superadmin</div>
+			<div class="card-header bg-dark text-white d-flex justify-content-between align-items-center">
+				<span><i class="fa fa-user-shield"></i> 2. Compte superadmin</span>
+				{% if step2 %}<span class="badge bg-success">✓ Terminé</span>{% elseif unlock2 %}<span class="badge bg-warning text-dark">À faire</span>{% else %}<span class="badge bg-secondary">Verrouillée</span>{% endif %}
+			</div>
 			<div class="card-body">
-				{% if hasSuperadmin %}
+				{% if step2 %}
 					<div class="alert alert-success mb-0">
 						<i class="fa fa-check-circle"></i> Compte(s) superadmin existant(s) : <strong>{{ superadmins|join(', ') }}</strong>
 					</div>
-				{% else %}
+				{% elseif unlock2 %}
 					<form method="post" action="{{ path('app_install') }}">
 						<div class="row g-2">
 							<div class="col-md-4">
@@ -125,20 +144,27 @@
 							</div>
 						</div>
 					</form>
+				{% else %}
+					<div class="alert alert-secondary mb-0">
+						<i class="fa fa-lock"></i> Étape verrouillée : corrigez d'abord les vérifications de l'étape 1.
+					</div>
 				{% endif %}
 			</div>
 		</div>
 
 		{# ── 3. Établissement ────────────────────────────────────────────── #}
 		<div class="card mb-4">
-			<div class="card-header bg-dark text-white"><i class="fa fa-school"></i> 3. Établissement</div>
+			<div class="card-header bg-dark text-white d-flex justify-content-between align-items-center">
+				<span><i class="fa fa-school"></i> 3. Établissement</span>
+				{% if step3 %}<span class="badge bg-success">✓ Terminé</span>{% elseif unlock3 %}<span class="badge bg-warning text-dark">À faire</span>{% else %}<span class="badge bg-secondary">Verrouillée</span>{% endif %}
+			</div>
 			<div class="card-body">
-				{% if schoolCount > 0 %}
+				{% if step3 %}
 					<div class="alert alert-success mb-0">
 						<i class="fa fa-check-circle"></i> {{ schoolCount }} établissement(s) déjà présent(s).
 						De nouveaux peuvent être créés ensuite depuis l'application.
 					</div>
-				{% else %}
+				{% elseif unlock3 %}
 					<form method="post" action="{{ path('app_install') }}">
 						<div class="row g-2">
 							<div class="col-md-6">
@@ -170,19 +196,26 @@
 							</div>
 						</div>
 					</form>
+				{% else %}
+					<div class="alert alert-secondary mb-0">
+						<i class="fa fa-lock"></i> Étape verrouillée : terminez d'abord l'étape {{ step1 ? '2 (superadmin)' : '1 (vérifications)' }}.
+					</div>
 				{% endif %}
 			</div>
 		</div>
 
 		{# ── 4. Année scolaire ───────────────────────────────────────────── #}
 		<div class="card mb-4">
-			<div class="card-header bg-dark text-white"><i class="fa fa-calendar-alt"></i> 4. Année scolaire</div>
+			<div class="card-header bg-dark text-white d-flex justify-content-between align-items-center">
+				<span><i class="fa fa-calendar-alt"></i> 4. Année scolaire</span>
+				{% if step4 %}<span class="badge bg-success">✓ Terminé</span>{% elseif unlock4 %}<span class="badge bg-warning text-dark">À faire</span>{% else %}<span class="badge bg-secondary">Verrouillée</span>{% endif %}
+			</div>
 			<div class="card-body">
-				{% if periodCount > 0 %}
+				{% if step4 %}
 					<div class="alert alert-success mb-0">
 						<i class="fa fa-check-circle"></i> {{ periodCount }} année(s) scolaire(s) active(s) déjà présente(s).
 					</div>
-				{% else %}
+				{% elseif unlock4 %}
 					<form method="post" action="{{ path('app_install') }}">
 						<div class="row g-2 align-items-end">
 							<div class="col-md-6">
@@ -194,21 +227,29 @@
 							</div>
 						</div>
 					</form>
+				{% else %}
+					<div class="alert alert-secondary mb-0">
+						<i class="fa fa-lock"></i> Étape verrouillée : terminez d'abord l'étape {{ step2 ? '3 (établissement)' : '2 (superadmin)' }}.
+					</div>
 				{% endif %}
 			</div>
 		</div>
 
 		{# ── 5. Base MySQL ───────────────────────────────────────────────── #}
 		<div class="card mb-4">
-			<div class="card-header bg-dark text-white"><i class="fa fa-database"></i> 5. Protection de la base MySQL</div>
+			<div class="card-header bg-dark text-white d-flex justify-content-between align-items-center">
+				<span><i class="fa fa-database"></i> 5. Protection de la base MySQL</span>
+				{% if step5 %}<span class="badge bg-success">✓ Terminé</span>{% elseif unlock5 %}<span class="badge bg-warning text-dark">À faire</span>{% else %}<span class="badge bg-secondary">Verrouillée</span>{% endif %}
+			</div>
 			<div class="card-body">
 				{% if dbDsn is null %}
 					<div class="alert alert-warning mb-0">DATABASE_URL illisible : impossible de vérifier la base.</div>
-				{% elseif dbProtected %}
+				{% elseif step5 %}
 					<div class="alert alert-success mb-0">
 						<i class="fa fa-check-circle"></i> Le mot de passe MySQL n'est plus la valeur par défaut (utilisateur <strong>{{ dbDsn.user }}</strong>).
 						Vous pouvez le changer à nouveau ci-dessous.
 					</div>
+					{% if unlock6 %}
 					<form method="post" action="{{ path('app_install') }}" class="row g-2 align-items-end mt-2">
 						<div class="col-md-4">
 							<label class="form-label">Nouveau mot de passe root MySQL</label>
@@ -222,7 +263,8 @@
 							<button type="submit" name="action" value="change_db_password" class="btn btn-outline-dark w-100">Changer</button>
 						</div>
 					</form>
-				{% else %}
+					{% endif %}
+				{% elseif unlock5 %}
 					<div class="alert alert-danger">
 						<i class="fa fa-exclamation-triangle"></i> Le mot de passe MySQL est encore la valeur par défaut
 						(<strong>{{ dbDsn.user }}/{{ dbDsn.password }}</strong>). Il doit être changé pour finaliser l'installation.
@@ -244,13 +286,20 @@
 						<p class="text-muted small mt-2 mb-0">Les fichiers .env/.env.prod seront mis à jour puis PHP-FPM rechargé.
 							Ne supprimez pas le volume <code>database_data</code>, sinon le conteneur réinitialiserait le mot de passe par défaut.</p>
 					</form>
+				{% else %}
+					<div class="alert alert-secondary mb-0">
+						<i class="fa fa-lock"></i> Étape verrouillée : terminez d'abord l'étape 4 (année scolaire).
+					</div>
 				{% endif %}
 			</div>
 		</div>
 
 		{# ── 6. Licence ──────────────────────────────────────────────────── #}
 		<div class="card mb-4">
-			<div class="card-header bg-dark text-white"><i class="fa fa-key"></i> 6. Licence de l'installation</div>
+			<div class="card-header bg-dark text-white d-flex justify-content-between align-items-center">
+				<span><i class="fa fa-key"></i> 6. Licence de l'installation</span>
+				{% if licenseValid %}<span class="badge bg-success">✓ Valide</span>{% elseif unlock6 %}<span class="badge bg-warning text-dark">À faire</span>{% else %}<span class="badge bg-secondary">Verrouillée</span>{% endif %}
+			</div>
 			<div class="card-body">
 				<div class="alert alert-light border mb-3">
 					Identifiant d'installation : <code class="fw-bold">{{ installId != '' ? installId : 'À générer (étape 1)' }}</code><br>
@@ -259,77 +308,83 @@
 						l'application reste bloquée.</small>
 				</div>
 
-				{% if licenseValid %}
-					<div class="alert alert-success">
-						<i class="fa fa-check-circle"></i> Licence valide
-						{% if licenseInfo.unlimited %} — illimitée{% else %} — {{ licenseInfo.remainingDays }} jour(s) restant(s) (expire le {{ licenseInfo.end|date('d/m/Y') }}){% endif %}.
-						<span class="d-block small mt-1">Importer une nouvelle clé ci-dessous <strong>remplace</strong> la licence active.</span>
+				{% if not unlock6 %}
+					<div class="alert alert-secondary mb-0">
+						<i class="fa fa-lock"></i> Étape verrouillée : terminez d'abord l'étape 5 (mot de passe MySQL).
 					</div>
-				{% endif %}
-				{% if not licenseValid and license is not null and licenseInfo is not null and licenseInfo.unsigned %}
-					<div class="alert alert-warning">Licence non signée (ancien format) : activez une nouvelle clé ci-dessous.</div>
-				{% elseif not licenseValid and license is not null and licenseInfo is not null and licenseInfo.compromised %}
-					<div class="alert alert-danger">Licence incohérente : activez une nouvelle clé ci-dessous.</div>
-				{% endif %}
-				<div class="lic-sections">
-					<details class="card mb-2" {% if not licenseValid %}open{% endif %}>
-						<summary class="card-header bg-white text-dark fw-bold">
-							<i class="fa fa-upload"></i> Importer une clé (.license)
-						</summary>
-						<div class="card-body">
-							<form method="post" action="{{ path('app_install') }}" enctype="multipart/form-data">
-								<div class="mb-2">
-									<input type="file" name="license_file" class="form-control" accept=".license,.json" required>
-								</div>
-								<button type="submit" name="action" value="activate_license" class="btn btn-dark">Activer</button>
-							</form>
+				{% else %}
+					{% if licenseValid %}
+						<div class="alert alert-success">
+							<i class="fa fa-check-circle"></i> Licence valide
+							{% if licenseInfo.unlimited %} — illimitée{% else %} — {{ licenseInfo.remainingDays }} jour(s) restant(s) (expire le {{ licenseInfo.end|date('d/m/Y') }}){% endif %}.
+							<span class="d-block small mt-1">Importer une nouvelle clé ci-dessous <strong>remplace</strong> la licence active.</span>
 						</div>
-					</details>
-					<details class="card mb-0">
-						<summary class="card-header bg-white text-dark fw-bold">
-							<i class="fa fa-pen"></i> Générer sur place (clé privée)
-						</summary>
-						<div class="card-body">
-							<form method="post" action="{{ path('app_install') }}" enctype="multipart/form-data">
-								<div class="mb-2">
-									<label class="form-label">Clé privée (collée) — jamais stockée</label>
-									<textarea name="private_key" class="form-control font-monospace" rows="3"></textarea>
-								</div>
-								<div class="mb-2">
-									<label class="form-label">… ou fichier de clé privée</label>
-									<input type="file" name="private_key_file" class="form-control" accept=".key,.json">
-								</div>
-								<div class="mb-2">
-									<label class="form-label">Passphrase (si la clé est chiffrée)</label>
-									<input type="password" name="passphrase" class="form-control" autocomplete="off">
-								</div>
-								<div class="row g-2 mb-2">
-									<div class="col-6">
-										<label class="form-label">Durée (jours)</label>
-										<input type="number" name="duration" class="form-control" min="1" value="365">
+					{% endif %}
+					{% if not licenseValid and license is not null and licenseInfo is not null and licenseInfo.unsigned %}
+						<div class="alert alert-warning">Licence non signée (ancien format) : activez une nouvelle clé ci-dessous.</div>
+					{% elseif not licenseValid and license is not null and licenseInfo is not null and licenseInfo.compromised %}
+						<div class="alert alert-danger">Licence incohérente : activez une nouvelle clé ci-dessous.</div>
+					{% endif %}
+					<div class="lic-sections">
+						<details class="card mb-2" {% if not licenseValid %}open{% endif %}>
+							<summary class="card-header bg-white text-dark fw-bold">
+								<i class="fa fa-upload"></i> Importer une clé (.license)
+							</summary>
+							<div class="card-body">
+								<form method="post" action="{{ path('app_install') }}" enctype="multipart/form-data">
+									<div class="mb-2">
+										<input type="file" name="license_file" class="form-control" accept=".license,.json" required>
 									</div>
-									<div class="col-6">
-										<label class="form-label">Type</label>
-										<select name="type" class="form-select">
-											<option value="pro">pro</option>
-											<option value="trial">trial</option>
-										</select>
+									<button type="submit" name="action" value="activate_license" class="btn btn-dark">Activer</button>
+								</form>
+							</div>
+						</details>
+						<details class="card mb-0">
+							<summary class="card-header bg-white text-dark fw-bold">
+								<i class="fa fa-pen"></i> Générer sur place (clé privée)
+							</summary>
+							<div class="card-body">
+								<form method="post" action="{{ path('app_install') }}" enctype="multipart/form-data">
+									<div class="mb-2">
+										<label class="form-label">Clé privée (collée) — jamais stockée</label>
+										<textarea name="private_key" class="form-control font-monospace" rows="3"></textarea>
 									</div>
-								</div>
-								<div class="form-check mb-2">
-									<input type="checkbox" name="unlimited" value="1" id="install-unlimited" class="form-check-input">
-									<label class="form-check-label" for="install-unlimited">Licence illimitée</label>
-								</div>
-								<button type="submit" name="action" value="issue_license" class="btn btn-dark">Émettre et appliquer</button>
-							</form>
-						</div>
-					</details>
-				</div>
-				<style>
-					.lic-sections summary { cursor: pointer; user-select: none; }
-					.lic-sections summary::-webkit-details-marker { display: none; }
-					.lic-sections summary .fa { margin-right: .5rem; }
-				</style>
+									<div class="mb-2">
+										<label class="form-label">… ou fichier de clé privée</label>
+										<input type="file" name="private_key_file" class="form-control" accept=".key,.json">
+									</div>
+									<div class="mb-2">
+										<label class="form-label">Passphrase (si la clé est chiffrée)</label>
+										<input type="password" name="passphrase" class="form-control" autocomplete="off">
+									</div>
+									<div class="row g-2 mb-2">
+										<div class="col-6">
+											<label class="form-label">Durée (jours)</label>
+											<input type="number" name="duration" class="form-control" min="1" value="365">
+										</div>
+										<div class="col-6">
+											<label class="form-label">Type</label>
+											<select name="type" class="form-select">
+												<option value="pro">pro</option>
+												<option value="trial">trial</option>
+											</select>
+										</div>
+									</div>
+									<div class="form-check mb-2">
+										<input type="checkbox" name="unlimited" value="1" id="install-unlimited" class="form-check-input">
+										<label class="form-check-label" for="install-unlimited">Licence illimitée</label>
+									</div>
+									<button type="submit" name="action" value="issue_license" class="btn btn-dark">Émettre et appliquer</button>
+								</form>
+							</div>
+						</details>
+					</div>
+					<style>
+						.lic-sections summary { cursor: pointer; user-select: none; }
+						.lic-sections summary::-webkit-details-marker { display: none; }
+						.lic-sections summary .fa { margin-right: .5rem; }
+					</style>
+				{% endif %}
 			</div>
 		</div>
 
@@ -338,12 +393,12 @@
 			<div class="card-body d-flex justify-content-between align-items-center">
 				<div>
 					<strong>Finaliser l'installation</strong><br>
-					<small class="text-muted">Écrit le marqueur <code>installed.lock</code>. Exigences : licence valide
-						et mot de passe MySQL modifié.</small>
+					<small class="text-muted">Écrit le marqueur <code>installed.lock</code>. Exigences : licence valide,
+						mot de passe MySQL modifié, superadmin créé, établissement et année scolaire présents.</small>
 				</div>
 				<form method="post" action="{{ path('app_install') }}">
 					<button type="submit" name="action" value="finish"
-						class="btn btn-lg btn-success" {% if not (licenseValid and dbProtected) %}disabled{% endif %}>
+						class="btn btn-lg btn-success" {% if not (licenseValid and dbProtected and hasSuperadmin and schoolCount > 0 and periodCount > 0) %}disabled{% endif %}>
 						<i class="fa fa-check"></i> Terminer l'installation
 					</button>
 				</form>

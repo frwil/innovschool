@@ -37,6 +37,9 @@
 # Marqueur d'installation : sa présence = app installée ; sa suppression
 # relance le wizard /install (voir InstallationCheckListener).
 /installed.lock
+# Marqueur « finalisation déjà effectuée » (survit à la suppression du lock :
+# permet au wizard de distinguer réinstallation et première installation).
+/installed.marker
 # Archives de sauvegarde
 *.7z
 *.zip
