@@ -270,62 +270,65 @@
 					{% elseif license is not null and licenseInfo is not null and licenseInfo.compromised %}
 						<div class="alert alert-danger">Licence incohérente : activez une nouvelle clé ci-dessous.</div>
 					{% endif %}
-					<ul class="nav nav-tabs" role="tablist">
-						<li class="nav-item" role="presentation">
-							<button class="nav-link active" data-bs-toggle="tab" data-bs-target="#tab-file" type="button" role="tab">
+					<div class="lic-sections">
+						<details class="card mb-2" open>
+							<summary class="card-header bg-white text-dark fw-bold">
 								<i class="fa fa-upload"></i> Importer une clé (.license)
-							</button>
-						</li>
-						<li class="nav-item" role="presentation">
-							<button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-issue" type="button" role="tab">
+							</summary>
+							<div class="card-body">
+								<form method="post" action="{{ path('app_install') }}" enctype="multipart/form-data">
+									<div class="mb-2">
+										<input type="file" name="license_file" class="form-control" accept=".license,.json" required>
+									</div>
+									<button type="submit" name="action" value="activate_license" class="btn btn-dark">Activer</button>
+								</form>
+							</div>
+						</details>
+						<details class="card mb-0">
+							<summary class="card-header bg-white text-dark fw-bold">
 								<i class="fa fa-pen"></i> Générer sur place (clé privée)
-							</button>
-						</li>
-					</ul>
-					<div class="tab-content pt-3">
-						<div class="tab-pane fade show active" id="tab-file" role="tabpanel">
-							<form method="post" action="{{ path('app_install') }}" enctype="multipart/form-data">
-								<div class="mb-2">
-									<input type="file" name="license_file" class="form-control" accept=".license,.json" required>
-								</div>
-								<button type="submit" name="action" value="activate_license" class="btn btn-dark">Activer</button>
-							</form>
-						</div>
-						<div class="tab-pane fade" id="tab-issue" role="tabpanel">
-							<form method="post" action="{{ path('app_install') }}" enctype="multipart/form-data">
-								<div class="mb-2">
-									<label class="form-label">Clé privée (collée) — jamais stockée</label>
-									<textarea name="private_key" class="form-control font-monospace" rows="3"></textarea>
-								</div>
-								<div class="mb-2">
-									<label class="form-label">… ou fichier de clé privée</label>
-									<input type="file" name="private_key_file" class="form-control" accept=".key,.json">
-								</div>
-								<div class="mb-2">
-									<label class="form-label">Passphrase (si la clé est chiffrée)</label>
-									<input type="password" name="passphrase" class="form-control" autocomplete="off">
-								</div>
-								<div class="row g-2 mb-2">
-									<div class="col-6">
-										<label class="form-label">Durée (jours)</label>
-										<input type="number" name="duration" class="form-control" min="1" value="365">
+							</summary>
+							<div class="card-body">
+								<form method="post" action="{{ path('app_install') }}" enctype="multipart/form-data">
+									<div class="mb-2">
+										<label class="form-label">Clé privée (collée) — jamais stockée</label>
+										<textarea name="private_key" class="form-control font-monospace" rows="3"></textarea>
 									</div>
-									<div class="col-6">
-										<label class="form-label">Type</label>
-										<select name="type" class="form-select">
-											<option value="pro">pro</option>
-											<option value="trial">trial</option>
-										</select>
+									<div class="mb-2">
+										<label class="form-label">… ou fichier de clé privée</label>
+										<input type="file" name="private_key_file" class="form-control" accept=".key,.json">
 									</div>
-								</div>
-								<div class="form-check mb-2">
-									<input type="checkbox" name="unlimited" value="1" id="install-unlimited" class="form-check-input">
-									<label class="form-check-label" for="install-unlimited">Licence illimitée</label>
-								</div>
-								<button type="submit" name="action" value="issue_license" class="btn btn-dark">Émettre et appliquer</button>
-							</form>
-						</div>
+									<div class="mb-2">
+										<label class="form-label">Passphrase (si la clé est chiffrée)</label>
+										<input type="password" name="passphrase" class="form-control" autocomplete="off">
+									</div>
+									<div class="row g-2 mb-2">
+										<div class="col-6">
+											<label class="form-label">Durée (jours)</label>
+											<input type="number" name="duration" class="form-control" min="1" value="365">
+										</div>
+										<div class="col-6">
+											<label class="form-label">Type</label>
+											<select name="type" class="form-select">
+												<option value="pro">pro</option>
+												<option value="trial">trial</option>
+											</select>
+										</div>
+									</div>
+									<div class="form-check mb-2">
+										<input type="checkbox" name="unlimited" value="1" id="install-unlimited" class="form-check-input">
+										<label class="form-check-label" for="install-unlimited">Licence illimitée</label>
+									</div>
+									<button type="submit" name="action" value="issue_license" class="btn btn-dark">Émettre et appliquer</button>
+								</form>
+							</div>
+						</details>
 					</div>
+					<style>
+						.lic-sections summary { cursor: pointer; user-select: none; }
+						.lic-sections summary::-webkit-details-marker { display: none; }
+						.lic-sections summary .fa { margin-right: .5rem; }
+					</style>
 				{% endif %}
 			</div>
 		</div>
