@@ -6,6 +6,7 @@ use App\Contract\GenderEnum;
 use App\Entity\School;
 use App\Entity\SchoolPeriod;
 use App\Entity\User;
+use App\EventSubscriber\FpmReloadSubscriber;
 use App\Repository\AppLicenseRepository;
 use App\Repository\SchoolPeriodRepository;
 use App\Service\LicenseCrypto;
@@ -35,6 +36,7 @@ class InstallController extends AbstractController
         private LicenseCrypto $licenseCrypto,
         private AppLicenseRepository $licenseRepo,
         private SchoolPeriodRepository $periodRepo,
+        private FpmReloadSubscriber $fpmReload,
         private string $projectDir,
     ) {}
 
@@ -226,10 +228,10 @@ class InstallController extends AbstractController
             throw new \RuntimeException('Écriture de la configuration impossible (rollback effectué) : ' . $e->getMessage());
         }
 
-        // Recharge PHP-FPM pour que les nouveaux workers lisent le nouveau DATABASE_URL.
-        if (function_exists('posix_kill')) {
-            @posix_kill(1, SIGUSR2);
-        }
+        // Rechargement PHP-FPM différé à la fin de la requête (kernel.terminate) :
+        // les nouveaux workers liront le nouveau DATABASE_URL sans couper la
+        // réponse en cours (un SIGUSR2 immédiat provoquait un 502 Bad Gateway).
+        $this->fpmReload->requestReload();
 
         $this->addFlash('success', 'Mot de passe MySQL modifié. Les fichiers .env/.env.prod ont été mis à jour et PHP-FPM rechargé. ATTENTION : ne supprimez pas le volume database_data, sinon le conteneur réinitialisera le mot de passe par défaut.');
     }
