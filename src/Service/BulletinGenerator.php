@@ -181,7 +181,7 @@ class BulletinGenerator
             return !empty(array_filter(
                 $period->getEvaluations()->toArray(),
                 function ($p) use ($student) {
-                    return in_array($p->getStudent()->getId(), array_map(fn($s) => $s->getId(), $student));
+                    return $p->getStudent() !== null && in_array($p->getStudent()->getId(), array_map(fn($s) => $s->getId(), $student));
                 }
             ));
         });
@@ -207,6 +207,10 @@ class BulletinGenerator
 
         // Précharge tous les élèves actifs de la classe/période
         $students = $this->studentRepo->findActiveBySchoolClassPeriod($class);
+        // Ceinture-bretelles : exclut les inscriptions orphelines (compte élève
+        // supprimé), normalement déjà filtrées par filterActiveStudentClasses,
+        // pour protéger les boucles $sc->getStudent()->getId() ci-dessous.
+        $students = array_values(array_filter($students, fn($sc) => $sc->getStudent() !== null));
         $studentsIds = array_map(fn($student) => $student->getId(), $students);
 
         // Précharge toutes les évaluations nécessaires en une seule requête
@@ -801,7 +805,7 @@ class BulletinGenerator
                 <div class="col-md-9">
                     <div class="row" style="font-size:10pt">
                         <div class="col-md-5">Nom : <strong>' . strtoupper($student[0]->getStudent()->getFullName()) . '</strong></div><div class="col-md-4">Classe : <strong>' . $class->getClassOccurence()->getName() . '</strong></div><div class="col-md-3">Redoublant : <strong></strong></div>
-                        <div class="col-md-5">Né(e) le : <strong>' . $student[0]->getStudent()->getDateOfBirth()->format('d M Y') . '</strong> à : <strong>' . $student[0]->getStudent()->getPlaceOfBirth() . '</strong></div><div class="col-md-4">Effectif : <strong>' . count($this->studentStatusService->getActiveStudentClasses($class)) . '</strong></div><div class="col-md-3">Nb. de matières : <strong>' . count($class->getSchoolClassSubjects()->toArray()) . '</strong></div>
+                        <div class="col-md-5">Né(e) le : <strong>' . ($student[0]->getStudent()->getDateOfBirth() ? $student[0]->getStudent()->getDateOfBirth()->format('d M Y') : '—') . '</strong> à : <strong>' . $student[0]->getStudent()->getPlaceOfBirth() . '</strong></div><div class="col-md-4">Effectif : <strong>' . count($this->studentStatusService->getActiveStudentClasses($class)) . '</strong></div><div class="col-md-3">Nb. de matières : <strong>' . count($class->getSchoolClassSubjects()->toArray()) . '</strong></div>
                         <div class="col-md-5">Sexe: <strong>' . ($student[0]->getStudent()->getGender()->value == 'male' ? 'Masculun' : 'Féminin') . '</strong> / Mattricule : <strong>' . $student[0]->getStudent()->getRegistrationNumber() . '</strong></div><div class="col-md-4">Enseignant Principal : <strong>' . ($class->getClassMaster() ? $class->getClassMaster()->getFullName() : '') . '</strong></div><div class="col-md-3"></div>
                         <div class="col-md-5">Nom du tuteur/parent : <strong>' . ($student[0]->getStudent()->getTutor() ? $student[0]->getStudent()->getTutor()->getFullName() : '') . '</strong></div><div class="col-md-4">Contact tuteur/parent : <strong>' . ($student[0]->getStudent()->getTutor() ? $student[0]->getStudent()->getTutor()->getPhone() : '') . '</strong></div><div class="col-md-3"></div>
                         <div class="col-md-5">Matricule national : <strong>' . ($student[0]->getStudent()->getNationalRegistrationNumber() ?? '') . '</strong></div><div class="col-md-4"></div><div class="col-md-3"></div>
@@ -1453,7 +1457,7 @@ class BulletinGenerator
     </div>';
 
             $html .= '<div class="row">
-    <div class="col-6"><span style="font-weight:bold">' . ($bulLang === 'fr' ? 'Né(e) le : ' : 'Born on: ') . '</span>' . date_format($student[0]->getStudent()->getDateOfBirth(), 'd/m/Y') . ' ' . ($bulLang === 'fr' ? 'à' : 'in') . ' ' . $student[0]->getStudent()->getPlaceOfBirth() . '</div><div class="col-4"><span style="font-weight:bold">' . ($bulLang === 'fr' ? 'Matricule : ' : 'Reg. Number: ') . '</span>' . $student[0]->getStudent()->getRegistrationNumber() . '</div><div class="col-2"></div>
+    <div class="col-6"><span style="font-weight:bold">' . ($bulLang === 'fr' ? 'Né(e) le : ' : 'Born on: ') . '</span>' . ($student[0]->getStudent()->getDateOfBirth() ? date_format($student[0]->getStudent()->getDateOfBirth(), 'd/m/Y') : '—') . ' ' . ($bulLang === 'fr' ? 'à' : 'in') . ' ' . $student[0]->getStudent()->getPlaceOfBirth() . '</div><div class="col-4"><span style="font-weight:bold">' . ($bulLang === 'fr' ? 'Matricule : ' : 'Reg. Number: ') . '</span>' . $student[0]->getStudent()->getRegistrationNumber() . '</div><div class="col-2"></div>
     </div>';
 
             $html .= '<div class="row" mb-3>
