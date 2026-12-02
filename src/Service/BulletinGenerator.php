@@ -124,9 +124,17 @@ class BulletinGenerator
             $this->updateGenerationProgress($progressFile, $currentProgress, $totalStudents, "Génération du bulletin pour l'étudiant");
         }
 
-        $student = $this->studentRepo->findBy(['student' => $studentId]);
+        $student = $this->studentRepo->findBy(['student' => $studentId, 'schoolClassPeriod' => $classId]);
         if (!$student) {
-            throw new NotFoundHttpException('Élève non trouvé.');
+            throw new NotFoundHttpException('Élève non trouvé dans cette classe.');
+        }
+        if (!$student[0]->getStudent()) {
+            // Inscription orpheline : la ligne student_class pointe vers un compte
+            // élève supprimé. Sans garde, tout getStudent()->… ci-dessous ferait
+            // « Call to a member function … on null ».
+            throw new NotFoundHttpException(
+                'Compte élève introuvable pour cette inscription (donnée orpheline). Contactez l\'administrateur.'
+            );
         }
         $selStudent = $student;
 
@@ -443,7 +451,7 @@ class BulletinGenerator
             foreach (range(chr(ord($lastCol) + 1), 'T') as $col) {
                 $sheet->removeColumn($col);
             }
-            $sheet->setCellValue('L209', $user->getFullName());
+            $sheet->setCellValue('L209', $user ? $user->getFullName() : '');
 
 
             //dd($evalIndex[21]);
@@ -1228,7 +1236,7 @@ class BulletinGenerator
             . '<div class="col-12 text-center mb-3" style="font-size:24pt"><span style="line-height:1px;display:block">BULLETIN DE NOTES</span><span style="line-height:1px;font-size:0.8em"><i>REPORT CARD</i></span></div>
                 <div class="12 text-center mb-3"  style="font-size:14pt"><span>Année scolaire/<i>Period : </i></span><strong>' . $currentPeriod->getName() . ' - ' . ($isAnnual ? 'Annuel' : strtoupper($periodicity[0]->getName())) . '</strong></div>
                 <div class="col-2 pb-3 pt-3"><span style="line-height:1px;display:block">Nom et prénoms : </span><span style="line-height:1px;font-size:0.8em"><i>Name and surname : </i></span></div><div class="col-5"><strong>' . strtoupper($student->getStudent()->getFullName()) . '</strong></div><div class="col-2 pb-3 pt-3"><span style="line-height:1px;display:block">Matricule : </span><span style="line-height:1px;font-size:0.8em"><i>Reg. Number : </i></span></div><div class="col-3"><strong>' . $student->getStudent()->getRegistrationNumber() . '</strong></div>
-                <div class="col-2 pb-3 pt-3"><span style="line-height:1px;display:block">Né(e) le : </span><span style="line-height:1px;font-size:0.8em"><i>Born on : </i></span></div><div class="col-5"><strong>' . $student->getStudent()->getDateOfBirth()->format('d M Y') . '</strong> à/at <strong>' . $student->getStudent()->getPlaceOfBirth() . '</strong></div><div class="col-2 pb-3 pt-3"><span style="line-height:1px;display:block">Statut : </span><span style="line-height:1px;font-size:0.8em"><i>Status : </i></span></div><div class="col-3"><strong>' . ($student->getStudent()->isRepeated() ? 'Redoublant' : 'Non redoublant') . '</strong></div>
+                <div class="col-2 pb-3 pt-3"><span style="line-height:1px;display:block">Né(e) le : </span><span style="line-height:1px;font-size:0.8em"><i>Born on : </i></span></div><div class="col-5"><strong>' . ($student->getStudent()->getDateOfBirth() ? $student->getStudent()->getDateOfBirth()->format('d M Y') : '—') . '</strong> à/at <strong>' . $student->getStudent()->getPlaceOfBirth() . '</strong></div><div class="col-2 pb-3 pt-3"><span style="line-height:1px;display:block">Statut : </span><span style="line-height:1px;font-size:0.8em"><i>Status : </i></span></div><div class="col-3"><strong>' . ($student->getStudent()->isRepeated() ? 'Redoublant' : 'Non redoublant') . '</strong></div>
                 <div class="col-2 pb-3 pt-3"><span style="line-height:1px;display:block">Sexe : </span><span style="line-height:1px;font-size:0.8em"><i>Gender : </i></span></div><div class="col-5"><strong>' . strtoupper($student->getStudent()->getGender()->value) . '</strong></div><div class="col-2 pb-3 pt-3"><span style="line-height:1px;display:block">Parent : </span><span style="line-height:1px;font-size:0.8em"><i>Tutor : </i></span></div><div class="col-3"><strong>' . ($student->getStudent()->getTutor() ? $student->getStudent()->getTutor()->getFullName() : '') . '</strong></div>
                 <div class="col-2 pb-3 pt-3"><span style="line-height:1px;display:block">Classe : </span><span style="line-height:1px;font-size:0.8em"><i>Class : </i></span></div><div class="col-5"><strong>' . $class->getClassOccurence()->getName() . '</strong></div><div class="col-2 pb-3 pt-3"><span style="line-height:1px;display:block">Contact parent : </span><span style="line-height:1px;font-size:0.8em"><i>Tutor phone : </i></span></div><div class="col-3"><strong>' . ($student->getStudent()->getTutor() ? $student->getStudent()->getTutor()->getPhone() : '') . '</strong></div>
                 <div class="col-2 pb-3 pt-3"><span style="line-height:1px;display:block">Matricule national : </span><span style="line-height:1px;font-size:0.8em"><i>National ID : </i></span></div><div class="col-5"><strong>' . ($student->getStudent()->getNationalRegistrationNumber() ?? '') . '</strong></div><div class="col-2 pb-3 pt-3"></div><div class="col-3"></div>

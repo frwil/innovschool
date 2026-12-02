@@ -84,6 +84,11 @@ class BulletinGenerationService
         // Générer tous les bulletins et collecter les moyennes pour le tri par mérite
         $bulletinsData = [];
         foreach ($students as $index => $student) {
+            if (!$student->getStudent()) {
+                // Inscription orpheline (compte élève supprimé) : ignorer plutôt
+                // que de planter la génération de toute la classe.
+                continue;
+            }
             $htmlResult = $this->bulletinGenerator->generateBulletinA(
                 $student->getStudent()->getId(),
                 $dto->periodicityId,
@@ -212,11 +217,18 @@ class BulletinGenerationService
         ];
     }
 
-    public function getStudentForFilename(int $studentId): array
+    public function getStudentForFilename(int $studentId, ?int $classId = null): array
     {
-        $student = $this->studentRepo->findBy(['student' => $studentId]);
+        $criteria = ['student' => $studentId];
+        if ($classId) {
+            $criteria['schoolClassPeriod'] = $classId;
+        }
+        $student = $this->studentRepo->findBy($criteria);
         if (!$student) {
             throw new \InvalidArgumentException('Étudiant non trouvé');
+        }
+        if (!$student[0]->getStudent()) {
+            throw new \InvalidArgumentException('Compte élève introuvable pour cette inscription (donnée orpheline)');
         }
         return $student;
     }

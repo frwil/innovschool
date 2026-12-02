@@ -4,7 +4,9 @@ namespace App\Service;
 
 use App\Entity\School;
 use App\Entity\SchoolPeriod;
+use App\Entity\User;
 use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\HttpFoundation\RequestStack;
 use App\Repository\SchoolRepository;
 use App\Repository\SchoolPeriodRepository;
@@ -15,11 +17,12 @@ class BulletinContextService
     private ?SchoolPeriod $currentPeriod = null;
 
     public function __construct(
-    private EntityManagerInterface $entityManager,
-    private RequestStack $requestStack, // Utiliser RequestStack au lieu de Session
-    private SchoolRepository $schoolRepo,
-    private SchoolPeriodRepository $periodRepo
-) {}
+        private EntityManagerInterface $entityManager,
+        private RequestStack $requestStack, // Utiliser RequestStack au lieu de Session
+        private SchoolRepository $schoolRepo,
+        private SchoolPeriodRepository $periodRepo,
+        private Security $security,
+    ) {}
 
     public function initializeFromSession(): void
     {
@@ -51,9 +54,10 @@ class BulletinContextService
         return $this->currentPeriod;
     }
 
-    public function getCurrentUser()
+    /** Utilisateur connecté qui génère le bulletin (jamais null derrière bulletins.view). */
+    public function getCurrentUser(): ?User
     {
-        // À adapter selon votre système d'authentification
-        return null;
+        $user = $this->security->getUser();
+        return $user instanceof User ? $user : null;
     }
 }

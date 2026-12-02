@@ -158,7 +158,7 @@ class BulletinController extends AbstractController
                 $filename = 'bulletins_complets_' . $class->getClassOccurence()->getName() . '_' . date('Y-m-d_H-i-s') . '.pdf';
             } else {
                 // Génération individuelle normale
-                $student = $this->generationService->getStudentForFilename($dto->studentId);
+                $student = $this->generationService->getStudentForFilename($dto->studentId, $dto->classId);
                 $class = $this->dataService->getClass($dto->classId);
 
                 $filename = 'bulletin_' .
