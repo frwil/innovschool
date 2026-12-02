@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<title>Sauvegardes Innovskool — machine supplémentaire</title>
+<style>
+  @page { size: A4; margin: 18mm 16mm; }
+  * { box-sizing: border-box; }
+  body { font-family: "Segoe UI", Arial, sans-serif; font-size: 10.5pt; color: #1a1f2b; line-height: 1.45; margin: 0; }
+  h1 { font-size: 17pt; margin: 0 0 2mm; color: #0f2a4a; }
+  .subtitle { color: #556; font-size: 10pt; margin-bottom: 6mm; }
+  h2 { font-size: 12.5pt; color: #0f2a4a; border-bottom: 1.5px solid #0f2a4a; padding-bottom: 1mm; margin: 7mm 0 3mm; }
+  h3 { font-size: 11pt; margin: 4mm 0 1.5mm; color: #173a63; }
+  p { margin: 1.5mm 0; }
+  ul, ol { margin: 1.5mm 0 2mm; padding-left: 6mm; }
+  li { margin-bottom: 1.2mm; }
+  pre { background: #f2f4f8; border: 1px solid #d5dbe5; border-left: 3px solid #2c5c9e; border-radius: 3px; padding: 2.5mm 3.5mm; font-family: Consolas, "Courier New", monospace; font-size: 8.8pt; white-space: pre-wrap; word-break: break-word; margin: 2mm 0; }
+  code { font-family: Consolas, "Courier New", monospace; font-size: 9.2pt; background: #f2f4f8; padding: 0 1mm; border-radius: 2px; }
+  .note { background: #fff7e6; border: 1px solid #e8d9ae; border-left: 3px solid #d9a404; border-radius: 3px; padding: 2mm 3mm; margin: 2.5mm 0; }
+  .ok { background: #eef7ee; border: 1px solid #cfe3cf; border-left: 3px solid #2e8b57; border-radius: 3px; padding: 2mm 3mm; margin: 2.5mm 0; }
+  .warn { background: #fdeeee; border: 1px solid #eccccc; border-left: 3px solid #b02a2a; border-radius: 3px; padding: 2mm 3mm; margin: 2.5mm 0; }
+  table { border-collapse: collapse; width: 100%; margin: 2mm 0; }
+  th, td { border: 1px solid #c8cfda; padding: 1.6mm 2.5mm; font-size: 9.5pt; text-align: left; }
+  th { background: #eef1f6; }
+  .small { font-size: 9pt; color: #556; }
+  .footer { margin-top: 8mm; font-size: 8.5pt; color: #778; border-top: 1px solid #ccd; padding-top: 2mm; }
+  .pagebreak { page-break-before: always; }
+</style>
+</head>
+<body>
+
+<h1>Sauvegardes Innovskool — mise en place d'une machine supplémentaire</h1>
+<div class="subtitle">Machine : <code>desktop-vqogp2q</code> (Tailscale 100.94.47.15) · Cloud : Backblaze B2 EU Central, bucket <code>innovskool-backups</code>, chiffré côté client (rclone crypt) · Réplication croisée via Tailscale + SFTP (conteneur Docker)</div>
+
+<h2>1. Déjà fait côté maison (machine de référence)</h2>
+<ul>
+  <li>Conteneur SFTP récepteur <code>backup-sftp</code> démarré (port 2222).</li>
+  <li>Remote rclone <code>sftp-ecole2</code> créé → <code>100.94.47.15:2222</code>.</li>
+  <li>Variable <code>INNOVSKOOL_RCLONE_TARGETS = "sftp-ecole2:backups/replicas"</code> : la maison pousse désormais ses dumps vers la prod <strong>et</strong> vers la nouvelle machine.</li>
+  <li><code>backup.ps1</code> supporte les cibles multiples ; tâche planifiée toutes les heures à :17.</li>
+</ul>
+
+<h2>2. Procédure sur la nouvelle machine</h2>
+
+<h3>2.1 Script à jour + fichiers de secrets</h3>
+<pre>cd C:\chemin\vers\innovschool
+git pull</pre>
+<p>Copier depuis la maison (⚠️ ne <strong>jamais</strong> en générer de nouveaux — mêmes secrets partout) :</p>
+<ul>
+  <li><code>%USERPROFILE%\backups\rclone-crypt.txt</code> → mots de passe du chiffrement cloud (rclone crypt)</li>
+  <li><code>%USERPROFILE%\backups\rclone-sftp.txt</code> → mot de passe SFTP de réplication</li>
+</ul>
+
+<h3>2.2 Conteneur SFTP récepteur (reçoit les dumps de la maison)</h3>
+<pre>docker run -d --name backup-sftp --restart unless-stopped -p 2222:22 `
+  -e SFTP_USERS=sftprep:&lt;mot-de-passe-du-fichier-rclone-sftp.txt&gt; `
+  -v "$env:USERPROFILE\backups\replicas:/home/sftprep/backups/replicas" atmoz/sftp</pre>
+<div class="note">⚠️ Ne pas utiliser le nom d'utilisateur <code>backup</code> : c'est un utilisateur système déjà présent dans l'image Debian (l'entrypoint l'ignorerait).</div>
+
+<h3>2.3 rclone — cloud B2 (cible 1, chiffrée)</h3>
+<ol>
+  <li>Sur <a href="https://www.backblaze.com/b2/cloud-storage.html">Backblaze</a> (même compte que la maison) : créer une <strong>Application Key</strong> limitée au bucket <code>innovskool-backups</code> (Read &amp; Write) — une clé par machine, révocable individuellement.</li>
+  <li>Installer et configurer rclone :</li>
+</ol>
+<pre>winget install Rclone.Rclone
+rclone config create b2 b2 account &lt;keyID&gt; key &lt;applicationKey&gt;
+rclone config create secret crypt remote=b2:innovskool-backups `
+  password &lt;mdp-1-du-fichier-crypt&gt; password2 &lt;mdp-2-du-fichier-crypt&gt;</pre>
+<div class="warn">⚠️ Les deux mots de passe <code>crypt</code> doivent être <strong>les mêmes</strong> que sur les autres machines, sinon les dumps ne sont pas lisibles entre machines. Perdus = dumps du cloud illisibles.</div>
+
+<h3>2.4 rclone — réplication vers la maison (cible 2, via Tailscale)</h3>
+<pre>rclone obscure &lt;mot-de-passe-sftp&gt;        # copier la sortie
+rclone config create sftp-maison sftp host 100.78.87.44 port 2222 user sftprep pass &lt;sortie-obscurcie&gt;</pre>
+
+<h3>2.5 Variables d'environnement</h3>
+<pre>setx INNOVSKOOL_RCLONE_TARGET "secret:ecole2"
+setx INNOVSKOOL_RCLONE_TARGET2 "sftp-maison:backups/replicas"
+setx INNOVSKOOL_REPLICA_DIR "%USERPROFILE%\backups\replicas"</pre>
+<div class="note">Sous-dossier cloud dédié <code>secret:ecole2</code> (machine supplémentaire — ne pas réutiliser <code>secret:prod</code> ni <code>secret:dev</code>). Les <code>setx</code> ne sont vus que par les <strong>nouvelles</strong> sessions.</div>
+
+<h3>2.6 Premier test manuel (fenêtre PowerShell NEUVE)</h3>
+<pre>powershell -NoProfile -ExecutionPolicy Bypass -File C:\chemin\vers\innovschool\backup\backup.ps1
+dir $env:USERPROFILE\backups\innovskool\hourly
+type $env:USERPROFILE\backups\innovskool\backup.log
+rclone lsf -R secret:ecole2/hourly          # doit lister le dump après le test
+Test-NetConnection 100.78.87.44 -Port 2222  # doit répondre TcpTestSucceeded : True</pre>
+
+<h3>2.7 Tâche planifiée (toutes les heures à :17)</h3>
+<pre>schtasks /Create /TN "InnovskoolBackup" /F /SC HOURLY /MO 1 /ST 00:17 `
+  /TR "powershell.exe -NoProfile -ExecutionPolicy Bypass -File C:\chemin\vers\innovschool\backup\backup.ps1"</pre>
+<p>Puis dans le Planificateur : cocher <strong>« Exécuter même si l'utilisateur n'est pas connecté »</strong> (mot de passe de session demandé). Docker Desktop doit démarrer à l'ouverture de session.</p>
+
+<h2>3. Vérifications croisées (après le premier passage horaire)</h2>
+<table>
+  <tr><th>Où</th><th>Commande</th><th>Attendu</th></tr>
+  <tr><td>Nouvelle machine</td><td><code>dir $env:USERPROFILE\backups\replicas\hourly</code></td><td>Les dumps de la maison arrivent (via <code>sftp-ecole2</code>)</td></tr>
+  <tr><td>Maison</td><td><code>dir $env:USERPROFILE\backups\replicas\hourly</code></td><td>Les dumps de la nouvelle machine arrivent (via <code>sftp-maison</code>)</td></tr>
+  <tr><td>Maison (cloud)</td><td><code>rclone lsf secret:ecole2/hourly</code></td><td>Les dumps de la nouvelle machine dans B2</td></tr>
+</table>
+
+<div class="pagebreak"></div>
+
+<h2>4. Rétention et journaux</h2>
+<ul>
+  <li><strong>Rétention identique partout</strong> : 16 sauvegardes par jour (les plus récentes, 6 h → 22 h), plafond 30 jours, la sauvegarde la plus récente n'est jamais supprimée.</li>
+  <li><strong>Journal</strong> : <code>%USERPROFILE%\backups\innovskool\backup.log</code> (tronqué à 1 Mo) ; erreurs rclone dans <code>rclone.log</code>.</li>
+  <li>Docker arrêté → la tâche se retire proprement sans erreur ; le conteneur MySQL est auto-détecté.</li>
+</ul>
+
+<h2>5. Restauration (pour info)</h2>
+<p>Depuis le local (remplace la base actuelle ; <code>CONTAINER</code> = nom du conteneur MySQL, visible avec <code>docker ps</code>) :</p>
+<pre>docker cp &lt;chemin&gt;\innovskool-XXXX.sql.gz CONTAINER:/tmp/restore.sql.gz
+docker exec -e MYSQL_PWD=&lt;mot-de-passe&gt; CONTAINER sh -c "gzip -cd /tmp/restore.sql.gz | mysql -uroot &lt;base&gt;"
+docker exec CONTAINER rm -f /tmp/restore.sql.gz</pre>
+<p>Depuis le cloud : <code>rclone copy secret:ecole2/hourly/innovskool-XXX.sql.gz .</code> puis la même procédure.<br>
+Depuis l'autre machine : <code>dir $env:USERPROFILE\backups\replicas\hourly</code>.</p>
+<div class="note">Tester une restauration de temps en temps : une sauvegarde jamais restaurée n'est qu'une promesse.</div>
+
+<div class="footer">
+  Document généré le 02/12/2026 · Les mots de passe ne figurent jamais dans ce document : ils vivent uniquement dans
+  <code>%USERPROFILE%\backups\rclone-crypt.txt</code> et <code>rclone-sftp.txt</code> (à conserver précieusement).
+  Hors périmètre : fichiers téléversés (<code>public/uploads/</code>), secrets et config serveur — dumps de la base uniquement.
+</div>
+
+</body>
+</html>
