@@ -4,3 +4,8 @@
 
 # PowerShell : CRLF natif
 *.ps1 text eol=crlf
+
+# Batch Windows : CRLF obligatoire — cmd.exe exécute des fragments de lignes
+# avec des fins de ligne LF (erreurs "'xxx' n'est pas reconnu")
+*.bat text eol=crlf
+*.cmd text eol=crlf
