@@ -81,6 +81,19 @@ Identique, avec la cible cloud `secret:dev`, la cible 2 `sftp-ecole:backups/repl
 
 ---
 
+## Machine supplémentaire (3e machine et plus)
+
+Même installation que ci-dessus, avec trois adaptations :
+
+- **Cible cloud** : sous-dossier dédié dans le crypt remote (mêmes mots de passe `crypt` partout), ex. `secret:ecole2` — ne jamais réutiliser `secret:prod`/`secret:dev`.
+- **Réplication croisée** : la nouvelle machine pousse ses dumps vers la maison (`sftp-maison:backups/replicas`, hôte = IP Tailscale de la maison) et la maison pousse les siens vers elle via une **cible supplémentaire** (pas de remplacement de `sftp-ecole`) :
+  ```powershell
+  setx INNOVSKOOL_RCLONE_TARGETS "sftp-ecole2:backups/replicas"
+  ```
+  `INNOVSKOOL_RCLONE_TARGETS` (liste séparée par `;`) s'ajoute à `INNOVSKOOL_RCLONE_TARGET`/`TARGET2` dans `backup.ps1` — chaque machine garde ainsi au moins deux copies distantes (cloud + une autre machine), en étoile autour de la maison.
+
+---
+
 ## Restauration
 
 **Depuis le local, sur n'importe laquelle des deux machines** (remplace la base actuelle) — `CONTAINER` est le nom du conteneur MySQL (visible avec `docker ps` ; en PowerShell : `(docker ps --format "{{.Names}} {{.Image}}" | Select-String "mysql|mariadb").ToString().Split(" ")[0]`) :

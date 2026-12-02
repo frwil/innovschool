@@ -9,7 +9,18 @@ $BackupRoot   = if ($env:INNOVSKOOL_BACKUP_DIR) { $env:INNOVSKOOL_BACKUP_DIR } e
 $DbContainer  = $env:INNOVSKOOL_DB_CONTAINER  # surcharge possible ; sinon auto-détection ci-dessous
 # Cibles rclone : cible 1 (cloud) et cible 2 (réplication croisée), ex.
 # "secret:dev" ou "sftp-maison:backups/replicas" ; vide = ignorée.
-$RcloneTargets = @($env:INNOVSKOOL_RCLONE_TARGET, $env:INNOVSKOOL_RCLONE_TARGET2) | Where-Object { $_ }
+# INNOVSKOOL_RCLONE_TARGETS (liste séparée par « ; ») ajoute des cibles
+# supplémentaires — utile à partir de la 3e machine (réplication en étoile).
+$RcloneTargets = @()
+foreach ($v in @($env:INNOVSKOOL_RCLONE_TARGET, $env:INNOVSKOOL_RCLONE_TARGET2)) {
+    if ($v) { $RcloneTargets += $v }
+}
+if ($env:INNOVSKOOL_RCLONE_TARGETS) {
+    foreach ($t in ($env:INNOVSKOOL_RCLONE_TARGETS -split ';')) {
+        $t = $t.Trim()
+        if ($t) { $RcloneTargets += $t }
+    }
+}
 # Répertoire qui reçoit les dumps de l'autre machine (réplication croisée) ;
 # même rétention que les dumps locaux. Vide = pas de réplication.
 $ReplicaDir   = if ($env:INNOVSKOOL_REPLICA_DIR) { [Environment]::ExpandEnvironmentVariables($env:INNOVSKOOL_REPLICA_DIR) } else { $null }
