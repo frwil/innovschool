@@ -10,6 +10,7 @@ use App\Repository\PermissionRepository;
 use App\Repository\RoleRepository;
 use App\Repository\UserRepository;
 use Doctrine\DBAL\Exception\TableNotFoundException;
+use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\Security\Core\Exception\AccessDeniedException;
 
 /**
@@ -32,6 +33,7 @@ final class AccessRightsService
         private UserRepository $userRepository,
         private PermissionCatalog $catalog,
         private OperationLogger $operationLogger,
+        private EntityManagerInterface $entityManager,
     ) {
     }
 
@@ -243,7 +245,7 @@ final class AccessRightsService
 
         $target->setRoles(array_values(array_unique(array_merge($profiles, $submitted, ['ROLE_USER']))));
 
-        $em = $this->userRepository->getEntityManager();
+        $em = $this->entityManager;
         $em->persist($target);
         $em->flush();
 
@@ -305,7 +307,7 @@ final class AccessRightsService
             $row->setIsMandatory(in_array($name, $mandatory, true));
         }
 
-        $em = $this->roleRepository->getEntityManager();
+        $em = $this->entityManager;
         $em->persist($role);
         $em->flush();
 
@@ -342,7 +344,7 @@ final class AccessRightsService
             $row->setIsDefault(true);
         }
 
-        $em = $this->roleRepository->getEntityManager();
+        $em = $this->entityManager;
         $em->persist($role);
         $em->flush();
 

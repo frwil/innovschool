@@ -154,6 +154,7 @@
 
 {% if is_granted('perm', 'users.create') %}
 <div class="d-flex gap-2 mt-4 mb-3">
+    <a href="{{ path('app_user_manage_new') }}" class="btn btn-primary"><i class="fa fa-user-plus"></i> Nouvel utilisateur</a>
     <a href="{{ path('app_student_index') }}" class="btn btn-success">Ajouter un élève</a>
     <a href="{{ path('app_teacher_index') }}" class="btn btn-success">Ajouter un enseignant</a>
 </div>

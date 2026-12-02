@@ -39,6 +39,7 @@ use App\Service\OperationLogger;
 use App\Service\AccessRightsService;
 use App\Service\StudentStatusService;
 use App\Entity\AdmissionReductions;
+use Symfony\Component\Security\Core\Exception\AccessDeniedException;
 
 #[Route('/users')]
 final class UserController extends AbstractController
@@ -506,6 +507,102 @@ final class UserController extends AbstractController
             'sections' => $sections,
             'classes' => $classes,
             'assignable_roles' => $accessRightsService->getAssignableRoles($actor),
+        ]);
+    }
+
+    #[Route('/user/manage/new', name: 'app_user_manage_new', methods: ['GET', 'POST'])]
+    public function manageNew(
+        Request $request,
+        EntityManagerInterface $entityManager,
+        AccessRightsService $accessRightsService,
+        SessionInterface $session,
+    ): Response {
+        $this->denyAccessUnlessGranted('perm', 'users.create');
+
+        $actor = $this->getUser();
+        assert($actor instanceof User);
+
+        if ($request->isMethod('POST')) {
+            try {
+                if (!$this->isCsrfTokenValid('user_create', (string) $request->request->get('_token'))) {
+                    throw new \InvalidArgumentException('Session expirée : rechargez le formulaire et réessayez.');
+                }
+
+                $username = strtolower(trim((string) $request->request->get('username')));
+                $email    = strtolower(trim((string) $request->request->get('email')));
+                $fullName = trim((string) $request->request->get('fullname'));
+                $password = (string) $request->request->get('password');
+                $confirm  = (string) $request->request->get('password_confirm');
+
+                if ($username === '' || $email === '' || $fullName === '') {
+                    throw new \InvalidArgumentException('Nom d\'utilisateur, email et nom complet sont requis.');
+                }
+                if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+                    throw new \InvalidArgumentException('Adresse email invalide.');
+                }
+                if (strlen($password) < 8 || $password !== $confirm) {
+                    throw new \InvalidArgumentException('Le mot de passe doit faire au moins 8 caractères et être identique dans les deux champs.');
+                }
+
+                $repo = $entityManager->getRepository(User::class);
+                if ($repo->findOneBy(['username' => $username]) || $repo->findOneBy(['email' => $email])) {
+                    throw new \InvalidArgumentException('Un compte avec cet identifiant ou cet email existe déjà.');
+                }
+
+                $genderValue = (string) $request->request->get('gender', 'unknown');
+                $gender = match ($genderValue) {
+                    'male'   => GenderEnum::MALE,
+                    'female' => GenderEnum::FEMALE,
+                    default  => GenderEnum::UNKNOWN,
+                };
+
+                $phone   = trim((string) $request->request->get('phone'));
+                $address = trim((string) $request->request->get('address'));
+
+                $school = $entityManager->getRepository(School::class)->find($session->get('school_id'));
+
+                $user = new User();
+                $user->setUsername($username);
+                $user->setEmail($email);
+                $user->setFullName(strtoupper($fullName));
+                $user->setGender($gender);
+                $user->setPhone($phone !== '' ? $phone : null);
+                $user->setAddress($address !== '' ? $address : null);
+                $user->setPassword($this->userPasswordHasher->hashPassword($user, $password));
+                $user->setEnabled(true);
+                $user->setRepeated(false);
+                $user->setResetPassword(false);
+                $user->setSchool($school);
+                $user->setRoles([]); // appliqués par AccessRightsService (anti-escalade + audit)
+                $entityManager->persist($user);
+                $entityManager->flush();
+
+                // Droits d'accès : via le service dédié (vérifications + ROLE_USER + audit) ;
+                // si l'acteur n'a pas la permission d'attribuer des rôles, le compte
+                // reste en ROLE_USER seul.
+                if ($accessRightsService->canAssignRoles($actor)) {
+                    $accessRightsService->applyRoles($actor, $user, $request->request->all('roles') ?: [], [
+                        'school' => $school?->getId(),
+                        'period' => $session->get('period_id'),
+                    ]);
+                } else {
+                    $user->setRoles(['ROLE_USER']);
+                    $entityManager->flush();
+                }
+
+                $this->addFlash('success', sprintf('Utilisateur « %s » créé.', $user->getFullName()));
+                return $this->redirectToRoute('app_user_manage');
+            } catch (\InvalidArgumentException $e) {
+                $this->addFlash('danger', $e->getMessage());
+            } catch (AccessDeniedException $e) {
+                $this->addFlash('danger', 'Attribution de rôles refusée : ' . $e->getMessage());
+            }
+        }
+
+        return $this->render('user/new.html.twig', [
+            'assignable_roles' => $accessRightsService->getAssignableRoles($actor),
+            'can_assign_roles' => $accessRightsService->canAssignRoles($actor),
+            'old' => $request->request->all(),
         ]);
     }
 
