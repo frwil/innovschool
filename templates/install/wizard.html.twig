@@ -260,76 +260,76 @@
 				</div>
 
 				{% if licenseValid %}
-					<div class="alert alert-success mb-0">
+					<div class="alert alert-success">
 						<i class="fa fa-check-circle"></i> Licence valide
 						{% if licenseInfo.unlimited %} — illimitée{% else %} — {{ licenseInfo.remainingDays }} jour(s) restant(s) (expire le {{ licenseInfo.end|date('d/m/Y') }}){% endif %}.
+						<span class="d-block small mt-1">Importer une nouvelle clé ci-dessous <strong>remplace</strong> la licence active.</span>
 					</div>
-				{% else %}
-					{% if license is not null and licenseInfo is not null and licenseInfo.unsigned %}
-						<div class="alert alert-warning">Licence non signée (ancien format) : activez une nouvelle clé ci-dessous.</div>
-					{% elseif license is not null and licenseInfo is not null and licenseInfo.compromised %}
-						<div class="alert alert-danger">Licence incohérente : activez une nouvelle clé ci-dessous.</div>
-					{% endif %}
-					<div class="lic-sections">
-						<details class="card mb-2" open>
-							<summary class="card-header bg-white text-dark fw-bold">
-								<i class="fa fa-upload"></i> Importer une clé (.license)
-							</summary>
-							<div class="card-body">
-								<form method="post" action="{{ path('app_install') }}" enctype="multipart/form-data">
-									<div class="mb-2">
-										<input type="file" name="license_file" class="form-control" accept=".license,.json" required>
-									</div>
-									<button type="submit" name="action" value="activate_license" class="btn btn-dark">Activer</button>
-								</form>
-							</div>
-						</details>
-						<details class="card mb-0">
-							<summary class="card-header bg-white text-dark fw-bold">
-								<i class="fa fa-pen"></i> Générer sur place (clé privée)
-							</summary>
-							<div class="card-body">
-								<form method="post" action="{{ path('app_install') }}" enctype="multipart/form-data">
-									<div class="mb-2">
-										<label class="form-label">Clé privée (collée) — jamais stockée</label>
-										<textarea name="private_key" class="form-control font-monospace" rows="3"></textarea>
-									</div>
-									<div class="mb-2">
-										<label class="form-label">… ou fichier de clé privée</label>
-										<input type="file" name="private_key_file" class="form-control" accept=".key,.json">
-									</div>
-									<div class="mb-2">
-										<label class="form-label">Passphrase (si la clé est chiffrée)</label>
-										<input type="password" name="passphrase" class="form-control" autocomplete="off">
-									</div>
-									<div class="row g-2 mb-2">
-										<div class="col-6">
-											<label class="form-label">Durée (jours)</label>
-											<input type="number" name="duration" class="form-control" min="1" value="365">
-										</div>
-										<div class="col-6">
-											<label class="form-label">Type</label>
-											<select name="type" class="form-select">
-												<option value="pro">pro</option>
-												<option value="trial">trial</option>
-											</select>
-										</div>
-									</div>
-									<div class="form-check mb-2">
-										<input type="checkbox" name="unlimited" value="1" id="install-unlimited" class="form-check-input">
-										<label class="form-check-label" for="install-unlimited">Licence illimitée</label>
-									</div>
-									<button type="submit" name="action" value="issue_license" class="btn btn-dark">Émettre et appliquer</button>
-								</form>
-							</div>
-						</details>
-					</div>
-					<style>
-						.lic-sections summary { cursor: pointer; user-select: none; }
-						.lic-sections summary::-webkit-details-marker { display: none; }
-						.lic-sections summary .fa { margin-right: .5rem; }
-					</style>
 				{% endif %}
+				{% if not licenseValid and license is not null and licenseInfo is not null and licenseInfo.unsigned %}
+					<div class="alert alert-warning">Licence non signée (ancien format) : activez une nouvelle clé ci-dessous.</div>
+				{% elseif not licenseValid and license is not null and licenseInfo is not null and licenseInfo.compromised %}
+					<div class="alert alert-danger">Licence incohérente : activez une nouvelle clé ci-dessous.</div>
+				{% endif %}
+				<div class="lic-sections">
+					<details class="card mb-2" {% if not licenseValid %}open{% endif %}>
+						<summary class="card-header bg-white text-dark fw-bold">
+							<i class="fa fa-upload"></i> Importer une clé (.license)
+						</summary>
+						<div class="card-body">
+							<form method="post" action="{{ path('app_install') }}" enctype="multipart/form-data">
+								<div class="mb-2">
+									<input type="file" name="license_file" class="form-control" accept=".license,.json" required>
+								</div>
+								<button type="submit" name="action" value="activate_license" class="btn btn-dark">Activer</button>
+							</form>
+						</div>
+					</details>
+					<details class="card mb-0">
+						<summary class="card-header bg-white text-dark fw-bold">
+							<i class="fa fa-pen"></i> Générer sur place (clé privée)
+						</summary>
+						<div class="card-body">
+							<form method="post" action="{{ path('app_install') }}" enctype="multipart/form-data">
+								<div class="mb-2">
+									<label class="form-label">Clé privée (collée) — jamais stockée</label>
+									<textarea name="private_key" class="form-control font-monospace" rows="3"></textarea>
+								</div>
+								<div class="mb-2">
+									<label class="form-label">… ou fichier de clé privée</label>
+									<input type="file" name="private_key_file" class="form-control" accept=".key,.json">
+								</div>
+								<div class="mb-2">
+									<label class="form-label">Passphrase (si la clé est chiffrée)</label>
+									<input type="password" name="passphrase" class="form-control" autocomplete="off">
+								</div>
+								<div class="row g-2 mb-2">
+									<div class="col-6">
+										<label class="form-label">Durée (jours)</label>
+										<input type="number" name="duration" class="form-control" min="1" value="365">
+									</div>
+									<div class="col-6">
+										<label class="form-label">Type</label>
+										<select name="type" class="form-select">
+											<option value="pro">pro</option>
+											<option value="trial">trial</option>
+										</select>
+									</div>
+								</div>
+								<div class="form-check mb-2">
+									<input type="checkbox" name="unlimited" value="1" id="install-unlimited" class="form-check-input">
+									<label class="form-check-label" for="install-unlimited">Licence illimitée</label>
+								</div>
+								<button type="submit" name="action" value="issue_license" class="btn btn-dark">Émettre et appliquer</button>
+							</form>
+						</div>
+					</details>
+				</div>
+				<style>
+					.lic-sections summary { cursor: pointer; user-select: none; }
+					.lic-sections summary::-webkit-details-marker { display: none; }
+					.lic-sections summary .fa { margin-right: .5rem; }
+				</style>
 			</div>
 		</div>
 
