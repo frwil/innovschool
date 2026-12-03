@@ -192,4 +192,21 @@ class Role
 
         return $names;
     }
+
+    /** Noms des permissions marquées obligatoires pour le rôle. */
+    public function getMandatoryPermissionNames(): array
+    {
+        $names = [];
+        foreach ($this->rolePermissions as $rolePermission) {
+            if (!$rolePermission->isMandatory()) {
+                continue;
+            }
+            $permission = $rolePermission->getPermission();
+            if ($permission) {
+                $names[] = $permission->getName();
+            }
+        }
+
+        return $names;
+    }
 }

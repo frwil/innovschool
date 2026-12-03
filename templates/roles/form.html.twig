@@ -47,14 +47,20 @@
     </div>
     <div class="card-body p-0">
         {% for category, permissions in permissions_by_category %}
+        {% set frozen = category in (frozen_categories|default([])) %}
         <table class="table table-sm table-hover mb-0">
             <thead class="thead-light">
                 <tr>
                     <th style="width: 45%;">
                         <label class="mb-0 small font-weight-normal">
                             <input type="checkbox" class="perm-cat-toggle" data-category="{{ category }}"
-                                   {{ not can_edit_matrix ? 'disabled' }}>
+                                   {{ (not can_edit_matrix or frozen) ? 'disabled' }}>
                             {{ category_labels[category] ?? category }}
+                            {% if frozen %}
+                                <span class="badge badge-warning" title="Les droits de cette rubrique sont gelés tant que le module est désactivé : ils reprendront automatiquement à la réactivation.">
+                                    <i class="fa fa-snowflake"></i> gelé — module désactivé
+                                </span>
+                            {% endif %}
                         </label>
                     </th>
                     <th class="text-center" style="width: 15%;">Accordée</th>
@@ -73,13 +79,13 @@
                     <td class="text-center">
                         <input type="checkbox" name="permissions[]" value="{{ code }}"
                                class="perm-check perm-check-{{ category }}"
-                               {{ state.granted ? 'checked' }} {{ not can_edit_matrix ? 'disabled' }}>
+                               {{ state.granted ? 'checked' }} {{ (not can_edit_matrix or frozen) ? 'disabled' }}>
                     </td>
                     <td class="text-center">
                         <input type="checkbox" name="mandatory[]" value="{{ code }}"
                                class="mandatory-check mandatory-check-{{ category }}"
                                {{ state.mandatory ? 'checked' }}
-                               {{ (not state.granted or not can_edit_matrix) ? 'disabled' }}>
+                               {{ (not state.granted or not can_edit_matrix or frozen) ? 'disabled' }}>
                     </td>
                     <td>
                         {% if state.default %}
@@ -135,16 +141,16 @@
             }
         });
 
-        // Sélection / désélection par catégorie.
+        // Sélection / désélection par catégorie (les cases gelées sont ignorées).
         $('.perm-cat-toggle').on('change', function () {
             var cat = $(this).data('category');
-            $('.perm-check-' + cat).prop('checked', this.checked).trigger('change');
+            $('.perm-check-' + cat + ':not(:disabled)').prop('checked', this.checked).trigger('change');
         });
 
-        // Tout cocher / décocher.
+        // Tout cocher / décocher (les cases gelées sont ignorées).
         $('#perm-all-toggle').on('change', function () {
-            $('.perm-cat-toggle').prop('checked', this.checked);
-            $('.perm-check').prop('checked', this.checked).trigger('change');
+            $('.perm-cat-toggle:not(:disabled)').prop('checked', this.checked);
+            $('.perm-check:not(:disabled)').prop('checked', this.checked).trigger('change');
         });
     });
 </script>

@@ -6,6 +6,7 @@ use App\Entity\Role;
 use App\Entity\User;
 use App\Form\RoleType;
 use App\Service\AccessRightsService;
+use App\Service\ModuleManager;
 use App\Service\OperationLogger;
 use App\Service\PermissionCatalog;
 use Doctrine\ORM\EntityManagerInterface;
@@ -24,7 +25,21 @@ final class RoleController extends AbstractController
         private AccessRightsService $rights,
         private PermissionCatalog $catalog,
         private OperationLogger $operationLogger,
+        private ModuleManager $moduleManager,
     ) {
+    }
+
+    /** @return list<string> catégories dont le module est désactivé (gel) */
+    private function getFrozenCategories(): array
+    {
+        $frozen = [];
+        foreach (PermissionCatalog::MODULE_CATEGORIES as $category) {
+            if (!$this->moduleManager->isEnabled($category)) {
+                $frozen[] = $category;
+            }
+        }
+
+        return $frozen;
     }
 
     #[Route('', name: 'app_role_index', methods: ['GET'])]
@@ -94,6 +109,7 @@ final class RoleController extends AbstractController
             'can_edit_matrix' => true,
             'permissions_by_category' => $this->catalog->getPermissions(),
             'category_labels' => $this->catalog->getCategoryLabels(),
+            'frozen_categories' => $this->getFrozenCategories(),
             'matrix_state' => [],
         ]);
     }
@@ -136,6 +152,7 @@ final class RoleController extends AbstractController
             'can_edit_matrix' => $this->rights->canEditRole($actor, $role),
             'permissions_by_category' => $this->catalog->getPermissions(),
             'category_labels' => $this->catalog->getCategoryLabels(),
+            'frozen_categories' => $this->getFrozenCategories(),
             'matrix_state' => $this->buildMatrixState($role),
         ]);
     }

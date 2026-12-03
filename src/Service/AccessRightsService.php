@@ -34,6 +34,7 @@ final class AccessRightsService
         private PermissionCatalog $catalog,
         private OperationLogger $operationLogger,
         private EntityManagerInterface $entityManager,
+        private ModuleManager $moduleManager,
     ) {
     }
 
@@ -260,6 +261,28 @@ final class AccessRightsService
     }
 
     /**
+     * Noms des permissions gelées : catégories pilotées par module dont le
+     * module est désactivé. Ces permissions restent en base (état inchangé)
+     * et reprennent à la réactivation — jamais modifiées par les formulaires.
+     *
+     * @return list<string>
+     */
+    public function getFrozenPermissionNames(): array
+    {
+        $frozen = [];
+        foreach (PermissionCatalog::MODULE_CATEGORIES as $category) {
+            if ($this->moduleManager->isEnabled($category)) {
+                continue;
+            }
+            foreach ($this->catalog->getPermissions()[$category] ?? [] as $name => $label) {
+                $frozen[] = $name;
+            }
+        }
+
+        return $frozen;
+    }
+
+    /**
      * Applique la matrice : une ligne accordée par permission, obligatoire
      * seulement si accordée (invariant), anti-escalation pour les non
      * superadmins.
@@ -271,6 +294,32 @@ final class AccessRightsService
     public function applyRoleMatrix(User $actor, Role $role, array $grantedNames, array $mandatoryNames, array $auditContext = []): void
     {
         $this->assertCanEditRole($actor, $role);
+
+        // Gel module : les permissions des modules désactivés ne peuvent pas
+        // être modifiées — les cases désactivées du formulaire ne sont pas
+        // soumises, donc sans cette garde l'enregistrement les SUPPRIMERAIT.
+        // On restaure l'état actuel du rôle pour ces permissions.
+        $frozenNames = array_flip($this->getFrozenPermissionNames());
+        if ($frozenNames !== []) {
+            $currentGranted = array_flip($role->getGrantedPermissionNames());
+            $currentMandatory = array_flip($role->getMandatoryPermissionNames());
+            $grantedNames = array_values(array_filter(
+                $grantedNames,
+                fn (string $name) => !isset($frozenNames[$name])
+            ));
+            $mandatoryNames = array_values(array_filter(
+                $mandatoryNames,
+                fn (string $name) => !isset($frozenNames[$name])
+            ));
+            foreach ($frozenNames as $name => $_) {
+                if (isset($currentGranted[$name])) {
+                    $grantedNames[] = $name;
+                    if (isset($currentMandatory[$name])) {
+                        $mandatoryNames[] = $name;
+                    }
+                }
+            }
+        }
 
         $actorNames = $this->getActorPermissionNames($actor);
         foreach ($grantedNames as $name) {
