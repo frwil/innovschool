@@ -144,6 +144,14 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     #[ORM\Column(type: 'boolean')]
     private $resetPassword = false;
 
+    /**
+     * Soft-delete : non null = compte supprimé (invisible dans les listes,
+     * connexion bloquée). La suppression définitive est réservée au
+     * superadmin (voir UserController::hardDelete).
+     */
+    #[ORM\Column(type: 'datetime', nullable: true)]
+    private ?\DateTimeInterface $deletedAt = null;
+
     #[ORM\OneToMany(mappedBy: 'teacher', targetEntity: Timetable::class)]
     private Collection $timetables;
 
@@ -832,6 +840,22 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     {
         $this->resetPassword = $resetPassword;
         return $this;
+    }
+
+    public function getDeletedAt(): ?\DateTimeInterface
+    {
+        return $this->deletedAt;
+    }
+
+    public function setDeletedAt(?\DateTimeInterface $deletedAt): self
+    {
+        $this->deletedAt = $deletedAt;
+        return $this;
+    }
+
+    public function isDeleted(): bool
+    {
+        return $this->deletedAt !== null;
     }
 
     public function isSchoolClassClassMaster(SchoolClassPeriod $schoolClassPeriod): bool

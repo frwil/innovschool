@@ -454,7 +454,7 @@ final class UserController extends AbstractController
     }
 
     #[Route('/user/manage', name: 'app_user_manage')]
-    public function manage(EntityManagerInterface $entityManager, AccessRightsService $accessRightsService): Response
+    public function manage(Request $request, EntityManagerInterface $entityManager, AccessRightsService $accessRightsService): Response
     {
         // NB : un subject string de #[IsGranted] serait lu comme un nom
         // d'argument de contrôleur (Symfony 6.4) → check en corps de méthode.
@@ -463,8 +463,12 @@ final class UserController extends AbstractController
         $actor = $this->getUser();
         assert($actor instanceof User);
 
-        // Récupérer les utilisateurs depuis la base de données
-        $users = $entityManager->getRepository(User::class)->findAll();
+        $isSuperAdmin = in_array('ROLE_SUPER_ADMIN', $actor->getRoles(), true);
+        $showTrash = $isSuperAdmin && (bool) $request->query->get('trash');
+
+        // Utilisateurs actifs (soft-delete exclu) ; corbeille réservée au superadmin.
+        $users = $entityManager->getRepository(User::class)->findActive();
+        $deletedUsers = $showTrash ? $entityManager->getRepository(User::class)->findDeleted() : [];
 
         if (in_array('ROLE_SUPER_ADMIN', $actor->getRoles())) {
             // Récupérer les sections et les classes depuis la base de données
@@ -484,10 +488,131 @@ final class UserController extends AbstractController
 
         return $this->render('user/manage.html.twig', [
             'users' => $users,
+            'deleted_users' => $deletedUsers,
+            'show_trash' => $showTrash,
+            'is_super_admin' => $isSuperAdmin,
             'sections' => $sections,
             'classes' => $classes,
             'assignable_roles' => $accessRightsService->getAssignableRoles($actor),
         ]);
+    }
+
+    #[Route('/user/{id}/soft-delete', name: 'app_user_soft_delete', methods: ['POST'])]
+    public function softDelete(int $id, Request $request, EntityManagerInterface $entityManager, AccessRightsService $accessRightsService, OperationLogger $operationLogger, SessionInterface $session): Response
+    {
+        $this->denyAccessUnlessGranted('perm', 'users.delete');
+
+        if (!$this->isCsrfTokenValid('user_delete', (string) $request->request->get('_token'))) {
+            $this->addFlash('danger', 'Token CSRF invalide.');
+            return $this->redirectToRoute('app_user_manage');
+        }
+
+        $actor = $this->getUser();
+        assert($actor instanceof User);
+
+        $user = $entityManager->getRepository(User::class)->find($id);
+        if (!$user) {
+            $this->addFlash('danger', 'Utilisateur introuvable.');
+            return $this->redirectToRoute('app_user_manage');
+        }
+        if ($user->getId() === $actor->getId()) {
+            $this->addFlash('danger', 'Vous ne pouvez pas supprimer votre propre compte.');
+            return $this->redirectToRoute('app_user_manage');
+        }
+        if ($accessRightsService->isLastSuperAdmin($user)) {
+            $this->addFlash('danger', 'Impossible de supprimer le dernier super-administrateur.');
+            return $this->redirectToRoute('app_user_manage');
+        }
+        if ($user->isDeleted()) {
+            $this->addFlash('info', 'Cet utilisateur est déjà supprimé.');
+            return $this->redirectToRoute('app_user_manage');
+        }
+
+        $user->setDeletedAt(new \DateTime());
+        $entityManager->flush();
+
+        $operationLogger->log(
+            'Suppression (soft-delete) de l\'utilisateur ' . $user->getFullName(),
+            'INFO', 'User', $user->getId(), null,
+            ['school' => $session->get('school_id'), 'period' => $session->get('period_id')]
+        );
+
+        $this->addFlash('success', sprintf('Utilisateur « %s » supprimé (réversible depuis la corbeille du super-administrateur).', $user->getFullName()));
+        return $this->redirectToRoute('app_user_manage');
+    }
+
+    #[Route('/user/{id}/restore', name: 'app_user_restore', methods: ['POST'])]
+    public function restore(int $id, Request $request, EntityManagerInterface $entityManager, OperationLogger $operationLogger, SessionInterface $session): Response
+    {
+        // Un admin peut annuler sa propre suppression (undo), la corbeille
+        // elle-même reste réservée au superadmin.
+        $this->denyAccessUnlessGranted('perm', 'users.delete');
+
+        if (!$this->isCsrfTokenValid('user_restore', (string) $request->request->get('_token'))) {
+            $this->addFlash('danger', 'Token CSRF invalide.');
+            return $this->redirectToRoute('app_user_manage');
+        }
+
+        $user = $entityManager->getRepository(User::class)->find($id);
+        if (!$user) {
+            $this->addFlash('danger', 'Utilisateur introuvable.');
+            return $this->redirectToRoute('app_user_manage');
+        }
+        if (!$user->isDeleted()) {
+            $this->addFlash('info', 'Cet utilisateur n\'est pas supprimé.');
+            return $this->redirectToRoute('app_user_manage');
+        }
+
+        $user->setDeletedAt(null);
+        $entityManager->flush();
+
+        $operationLogger->log(
+            'Restauration de l\'utilisateur ' . $user->getFullName(),
+            'INFO', 'User', $user->getId(), null,
+            ['school' => $session->get('school_id'), 'period' => $session->get('period_id')]
+        );
+
+        $this->addFlash('success', sprintf('Utilisateur « %s » restauré.', $user->getFullName()));
+        return $this->redirectToRoute('app_user_manage', ['trash' => 1]);
+    }
+
+    #[Route('/user/{id}/hard-delete', name: 'app_user_hard_delete', methods: ['POST'])]
+    public function hardDelete(int $id, Request $request, EntityManagerInterface $entityManager): Response
+    {
+        // Suppression réelle : réservée au superadmin (cahier des charges).
+        $actor = $this->getUser();
+        if (!$actor instanceof User || !in_array('ROLE_SUPER_ADMIN', $actor->getRoles(), true)) {
+            throw $this->createAccessDeniedException('Suppression définitive réservée au super-administrateur.');
+        }
+
+        if (!$this->isCsrfTokenValid('user_hard_delete', (string) $request->request->get('_token'))) {
+            $this->addFlash('danger', 'Token CSRF invalide.');
+            return $this->redirectToRoute('app_user_manage');
+        }
+
+        $user = $entityManager->getRepository(User::class)->find($id);
+        if (!$user) {
+            $this->addFlash('danger', 'Utilisateur introuvable.');
+            return $this->redirectToRoute('app_user_manage');
+        }
+        if ($user->getId() === $actor->getId()) {
+            $this->addFlash('danger', 'Vous ne pouvez pas supprimer votre propre compte.');
+            return $this->redirectToRoute('app_user_manage');
+        }
+        if (!$user->isDeleted()) {
+            $this->addFlash('info', 'Supprimez d\'abord l\'utilisateur (suppression réversible), puis purgez-le depuis la corbeille.');
+            return $this->redirectToRoute('app_user_manage');
+        }
+
+        try {
+            $entityManager->remove($user);
+            $entityManager->flush();
+            $this->addFlash('success', 'Utilisateur supprimé définitivement.');
+        } catch (\Throwable $e) {
+            $this->addFlash('danger', 'Suppression définitive impossible : des données lui sont encore liées (élèves, évaluations, paiements…). Le compte reste supprimé (réversible).');
+        }
+
+        return $this->redirectToRoute('app_user_manage', ['trash' => 1]);
     }
 
     #[Route('/user/manage/new', name: 'app_user_manage_new', methods: ['GET', 'POST'])]

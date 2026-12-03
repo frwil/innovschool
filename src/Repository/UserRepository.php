@@ -39,6 +39,7 @@ class UserRepository extends ServiceEntityRepository implements PasswordUpgrader
         return $this->createQueryBuilder('u')
             ->andWhere('u.roles LIKE :role')
             ->setParameter('role', '%' . $role . '%')
+            ->andWhere('u.deletedAt IS NULL')
             ->getQuery()
             ->getResult();
     }
@@ -50,6 +51,7 @@ class UserRepository extends ServiceEntityRepository implements PasswordUpgrader
             ->setParameter('role', '%' . $role . '%')
             ->andWhere('u.school = :school')
             ->setParameter('school', $school)
+            ->andWhere('u.deletedAt IS NULL')
             ->getQuery()
             ->getResult();
     }
@@ -63,8 +65,24 @@ class UserRepository extends ServiceEntityRepository implements PasswordUpgrader
             ->setParameter('school', $school)
             ->andWhere('u.phone = :phone')
             ->setParameter('phone', $phone)
+            ->andWhere('u.deletedAt IS NULL')
             ->getQuery()
             ->getOneOrNullResult();
+    }
+
+    /** Utilisateurs actifs (soft-delete exclu). */
+    public function findActive(): array
+    {
+        return $this->findBy(['deletedAt' => null]);
+    }
+
+    /** Utilisateurs supprimés (corbeille, superadmin uniquement). */
+    public function findDeleted(): array
+    {
+        return $this->createQueryBuilder('u')
+            ->andWhere('u.deletedAt IS NOT NULL')
+            ->getQuery()
+            ->getResult();
     }
 
     //    /**

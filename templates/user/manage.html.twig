@@ -33,6 +33,13 @@
                         {% if is_granted('perm', 'users.edit') %}
                             <a href="{{ path('app_user_manage_edit',{'id':user.id}) }}" class="btn btn-warning edit-user" data-id="{{ user.id }}">Modifier</a>
                         {% endif %}
+                        {% if is_granted('perm', 'users.delete') %}
+                            <form method="post" action="{{ path('app_user_soft_delete', {'id': user.id}) }}" class="d-inline"
+                                  onsubmit="return confirm('Supprimer cet utilisateur ? (réversible via la corbeille)');">
+                                <input type="hidden" name="_token" value="{{ csrf_token('user_delete') }}">
+                                <button type="submit" class="btn btn-danger">Supprimer</button>
+                            </form>
+                        {% endif %}
                     </td>
                 </tr>
                 {% endif %}
@@ -157,6 +164,46 @@
     <a href="{{ path('app_user_manage_new') }}" class="btn btn-primary"><i class="fa fa-user-plus"></i> Nouvel utilisateur</a>
     <a href="{{ path('app_student_index') }}" class="btn btn-success">Ajouter un élève</a>
     <a href="{{ path('app_teacher_index') }}" class="btn btn-success">Ajouter un enseignant</a>
+</div>
+{% endif %}
+
+{% if is_super_admin %}
+<div class="mt-4">
+    <a href="{{ path('app_user_manage', {'trash': show_trash ? 0 : 1}) }}" class="btn btn-outline-secondary">
+        <i class="fa fa-trash"></i> {{ show_trash ? 'Masquer la corbeille' : 'Corbeille' }}
+    </a>
+    {% if show_trash %}
+        <h3 class="mt-3">Utilisateurs supprimés (soft-delete)</h3>
+        {% if deleted_users|length == 0 %}
+            <div class="alert alert-info">Aucun utilisateur supprimé.</div>
+        {% else %}
+        <table class="table">
+            <thead>
+                <tr><th>ID</th><th>Email</th><th>Supprimé le</th><th>Actions</th></tr>
+            </thead>
+            <tbody>
+                {% for user in deleted_users %}
+                <tr>
+                    <td>{{ user.id }}</td>
+                    <td>{{ user.email }}</td>
+                    <td>{{ user.deletedAt ? user.deletedAt|date('d/m/Y H:i') : '' }}</td>
+                    <td>
+                        <form method="post" action="{{ path('app_user_restore', {'id': user.id}) }}" class="d-inline">
+                            <input type="hidden" name="_token" value="{{ csrf_token('user_restore') }}">
+                            <button type="submit" class="btn btn-success">Restaurer</button>
+                        </form>
+                        <form method="post" action="{{ path('app_user_hard_delete', {'id': user.id}) }}" class="d-inline"
+                              onsubmit="return confirm('Suppression DÉFINITIVE — des données liées peuvent l\'empêcher. Continuer ?');">
+                            <input type="hidden" name="_token" value="{{ csrf_token('user_hard_delete') }}">
+                            <button type="submit" class="btn btn-danger">Suppr. définitive</button>
+                        </form>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% endif %}
+    {% endif %}
 </div>
 {% endif %}
 {% endblock %}

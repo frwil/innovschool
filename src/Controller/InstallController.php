@@ -417,7 +417,7 @@ class InstallController extends AbstractController
         ];
 
         // État des données de base
-        $hasSuperadmin = $this->countWhere(User::class, "e.roles LIKE '%\"ROLE_SUPER_ADMIN\"%'") > 0;
+        $hasSuperadmin = $this->countWhere(User::class, "e.roles LIKE '%\"ROLE_SUPER_ADMIN\"%' AND e.deletedAt IS NULL") > 0;
         $schoolCount   = $this->countWhere(School::class);
         $periodCount   = $this->countWhere(SchoolPeriod::class, 'e.enabled = 1');
 
@@ -500,6 +500,7 @@ class InstallController extends AbstractController
             return $this->em->getRepository(User::class)->createQueryBuilder('u')
                 ->select('u.username')
                 ->where('u.roles LIKE :role')
+                ->andWhere('u.deletedAt IS NULL')
                 ->setParameter('role', '%"ROLE_SUPER_ADMIN"%')
                 ->getQuery()
                 ->getSingleColumnResult();

@@ -16,6 +16,9 @@ final class UserChecker implements UserCheckerInterface
 {
     public function checkPreAuth(UserInterface $user): void
     {
+        if ($user instanceof User && $user->isDeleted()) {
+            throw new CustomUserMessageAccountStatusException('Compte supprimé. Contactez l\'établissement.');
+        }
         if ($user instanceof User && false === $user->isEnabled()) {
             throw new CustomUserMessageAccountStatusException('Compte désactivé. Contactez l\'établissement.');
         }
