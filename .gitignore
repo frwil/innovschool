@@ -56,3 +56,9 @@
 data/*.sql
 data/data_splited/
 ###< custom ###
+# Fichiers d'environnement propres à chaque machine (jamais versionnés :
+# le mot de passe MySQL de la machine vit dans .env/.env.prod — un pull
+# remettrait la valeur par défaut et casserait la connexion).
+/.env.prod
+/.env.dev
+/.env.test

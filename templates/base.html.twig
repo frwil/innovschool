@@ -328,6 +328,16 @@
 					</div>
 				</div>
 				<div class="sidebar-menu-content">
+					<div class="sidebar-search-box">
+						<i class="fa fa-search"></i>
+						<input type="text" id="sidebar-search" class="form-control form-control-sm"
+							placeholder="Rechercher un menu…" autocomplete="off">
+						<style>
+							.sidebar-search-box { padding: 10px 15px 4px; }
+							.sidebar-search-box input { background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.25); color: #fff; }
+							.sidebar-search-box input::placeholder { color: rgba(255,255,255,.55); }
+						</style>
+					</div>
 					<ul class="nav nav-sidebar-menu sidebar-toggle-view">
 						{% if currentSchool is defined and currentSchool %}
 						<li class="nav-item">
@@ -564,15 +574,6 @@
 							</ul>
 						</li>
 						{% endif %}
-						{% if is_granted('perm', 'users.view') %}
-						<li class="nav-item">
-							<a data-turbo="false" href="{{path('app_user_index_admins', {'role': 'admin'})}}"
-								class="nav-link">
-								<i class="fa fa-users-cog"></i>
-								<span>Administrateurs</span>
-							</a>
-						</li>
-						{% endif %}
 						{% if is_granted('perm', 'periods.view') %}
 						<li class="nav-item">
 							<a data-turbo="false" href="{{path('app_school_period_index')}}" class="nav-link">
@@ -773,6 +774,36 @@
 				$('body').focus();
 			});
 		});
+	</script>
+	<script>
+		// Recherche dans la sidebar : filtre les menus/sous-menus sans JS serveur.
+		(function () {
+			function norm(s) { return (s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, ''); }
+			$(document).ready(function () {
+				var $search = $('#sidebar-search');
+				if (!$search.length) { return; }
+				$search.on('input', function () {
+					var q = norm($search.val());
+					$('.nav-sidebar-menu > li.nav-item').each(function () {
+						var $li = $(this);
+						var parentMatch = q === '' || norm($li.children('a').first().text()).includes(q);
+						var $sub = $li.find('ul.sub-group-menu');
+						var anyChild = false;
+						$sub.children('li').each(function () {
+							var m = q === '' || norm($(this).text()).includes(q);
+							$(this).toggle(m || parentMatch);
+							anyChild = anyChild || m;
+						});
+						if ($sub.length) {
+							$li.toggle(parentMatch || anyChild);
+							if (q !== '' && anyChild) { $sub.addClass('menu-open'); } else { $sub.removeClass('menu-open'); }
+						} else {
+							$li.toggle(parentMatch);
+						}
+					});
+				});
+			});
+		})();
 	</script>
 </body>
 

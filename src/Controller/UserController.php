@@ -3,7 +3,6 @@
 namespace App\Controller;
 
 use App\Contract\GenderEnum;
-use App\Contract\UserRoleEnum;
 use App\Entity\ClassOccurence;
 use App\Entity\SchoolClassPeriod;
 use App\Entity\SchoolClassSubject;
@@ -13,7 +12,6 @@ use App\Entity\StudyLevel;
 use App\Entity\User;
 use App\Entity\UserStatusHistory;
 use App\Form\UserType; // Ensure this class exists in the App.Form namespace
-use App\Repository\UserRepository;
 use App\Service\UserManager;
 use App\Entity\UserBaseConfiguration;
 use Doctrine\ORM\EntityManagerInterface;
@@ -125,24 +123,6 @@ final class UserController extends AbstractController
             'genders' => $genders,
             'selClass' => $selClass ? $selClass->getClassOccurence()->getName() ?? null : $selClass,
             'status' => $status,
-        ]);
-    }
-
-    #[Route('/admins/{role}/role', name: 'app_user_index_admins', methods: ['GET', 'POST'])]
-    public function indexAdmins(
-        string $role,
-        UserRepository $userRepository
-    ): Response {
-        $this->denyAccessUnlessGranted('perm', 'users.view');
-
-        /** @var \App\Entity\User */
-        $currentUser = $this->getUser();
-        $savedRole = UserRoleEnum::getRole($role);
-        $users = $userRepository->findByRole($savedRole->value);
-
-        return $this->render('user/admins.index.html.twig', [
-            'users' => $users,
-            'role' => $savedRole->value,
         ]);
     }
 
