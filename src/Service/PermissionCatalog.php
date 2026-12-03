@@ -152,9 +152,40 @@ final class PermissionCatalog
         'licence' => 'Licence',
     ];
 
+    /**
+     * Menus dérivés de la sidebar : un menu est effectif si AU MOINS un de ses
+     * sous-droits est accordé (règle « retrait de tous les sous-menus ⇒ perte
+     * du menu »), et tant que son module (le cas échéant) est actif.
+     * Ces noms ne sont PAS des permissions en base : ils sont résolus par le
+     * voter à partir des permissions enfants.
+     *
+     * @var array<string, list<string>>
+     */
+    public const MENU_CHILDREN = [
+        'menu.config' => ['classes.view', 'subjects.view', 'users.view'],
+        'menu.admission' => ['admission.view', 'admission.reports', 'admission.finance', 'payments.view'],
+        'menu.registration_card' => ['registration_card.view', 'registration_card.configure'],
+        'menu.timetable' => ['timetable.view'],
+        'menu.scolarite' => ['evaluations.view', 'evaluations.save', 'presence.view', 'discipline.view', 'bulletins.view'],
+        'menu.update' => ['update.view', 'modules.manage'],
+    ];
+
+    /** @var array<string, string> menu => module qui le pilote (gel si désactivé) */
+    public const MENU_MODULES = [
+        'menu.admission' => 'admission',
+        'menu.registration_card' => 'registration_card',
+        'menu.timetable' => 'timetable',
+    ];
+
+    /**
+     * Catégories pilotées par les modules (table `module`) : les permissions
+     * de ces catégories sont gelées (inertes, non supprimées) quand le module
+     * est désactivé.
+     */
+    public const MODULE_CATEGORIES = ['admission', 'timetable', 'registration_card'];
+
     /** Rôles profil : hors assignation manuelle, sync écrasant (verrouillés). */
-    public const PROFILE_ROLES = [
-        'ROLE_STUDENT',
+    public const PROFILE_ROLES = [        'ROLE_STUDENT',
         'ROLE_TEACHER',
         'ROLE_TUTOR',
         'ROLE_FATHER',
@@ -310,6 +341,24 @@ final class PermissionCatalog
     public function isLockedRole(string $roleName): bool
     {
         return $this->isProfileRole($roleName) || $this->isLegacyRole($roleName);
+    }
+
+    /** Un nom de menu dérivé (résolu par le voter, pas une permission en base). */
+    public function isMenuPermission(string $name): bool
+    {
+        return isset(self::MENU_CHILDREN[$name]);
+    }
+
+    /** @return list<string> sous-droits qui rendent le menu effectif */
+    public function getMenuChildren(string $menuName): array
+    {
+        return self::MENU_CHILDREN[$menuName] ?? [];
+    }
+
+    /** Module qui pilote le menu (null = menu toujours actif si un enfant l'est). */
+    public function getMenuModule(string $menuName): ?string
+    {
+        return self::MENU_MODULES[$menuName] ?? null;
     }
 
     /** @return array{label: string, granted: list<string>, default: list<string>, mandatory: list<string>, dataScope: string}|null */

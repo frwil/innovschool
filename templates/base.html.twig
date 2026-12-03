@@ -364,7 +364,7 @@
 								<span>Tableau de bord</span>
 							</a>
 						</li>
-						{% if is_granted('perm', 'classes.view') or is_granted('perm', 'subjects.view') or is_granted('perm', 'users.view') %}
+						{% if is_granted('perm', 'menu.config') %}
 						<li class="nav-item sidebar-nav-item">
 							<a href="#" class="nav-link">
 								<i class="fa fa-sliders-h"></i>
@@ -401,7 +401,7 @@
 							</ul>
 						</li>
 						{% endif %}
-						{% if module_manager.isEnabled('admission') and (is_granted('perm', 'admission.view') or is_granted('perm', 'admission.reports') or is_granted('perm', 'admission.finance') or is_granted('perm', 'payments.view')) %}
+						{% if is_granted('perm', 'menu.admission') %}
 						<li class="nav-item sidebar-nav-item">
 							<a href="#" class="nav-link">
 								<i class="fa fa-cash-register"></i>
@@ -457,7 +457,7 @@
 							</ul>
 						</li>
 						{% endif %}
-						{% if module_manager.isEnabled('registration_card') and (is_granted('perm', 'registration_card.view') or is_granted('perm', 'registration_card.configure')) %}
+						{% if is_granted('perm', 'menu.registration_card') %}
 						<li class="nav-item sidebar-nav-item">
 							<a href="#" class="nav-link">
 								<i class="fa fa-address-card"></i>
@@ -484,7 +484,7 @@
 							</ul>
 						</li>
 						{% endif %}
-						{% if is_granted('perm', 'evaluations.view') or is_granted('perm', 'evaluations.save') or is_granted('perm', 'presence.view') or is_granted('perm', 'discipline.view') or is_granted('perm', 'bulletins.view') %}
+						{% if is_granted('perm', 'menu.scolarite') %}
 						<li class="nav-item sidebar-nav-item">
 							<a href="#" class="nav-link">
 								<i class="fa fa-graduation-cap"></i>
@@ -543,7 +543,7 @@
 							</ul>
 						</li>
 						{% endif %}
-						{% if is_granted('perm', 'timetable.view') and module_manager.isEnabled('timetable') %}
+						{% if is_granted('perm', 'menu.timetable') %}
 						<li class="nav-item sidebar-nav-item">
 							<a href="#" class="nav-link">
 								<i class="fa fa-table"></i>
@@ -614,7 +614,7 @@
 							</a>
 						</li>
 						{% endif %}
-						{% if is_granted('perm', 'update.view') or is_granted('perm', 'modules.manage') %}
+						{% if is_granted('perm', 'menu.update') %}
 						<li class="nav-item sidebar-nav-item">
 							<a href="#" class="nav-link">
 								<i class="fa fa-wrench"></i>
