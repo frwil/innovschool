@@ -350,6 +350,77 @@ final class UserController extends AbstractController
         return $this->json(['status' => 'success', 'message' => 'Élève enregistré avec succès.']);
     }
 
+    /**
+     * Profil personnel : chaque utilisateur met à jour ses informations de
+     * base (nom, email, téléphone, adresse, mot de passe). Les droits
+     * d'accès (rôles/permissions) ne sont JAMAIS lus depuis ce formulaire,
+     * même si des champs étaient injectés — ils restent du ressort de
+     * l'administration (cahier des charges, phase D).
+     */
+    #[Route('/profil', name: 'app_profile', methods: ['GET', 'POST'])]
+    public function profile(Request $request, EntityManagerInterface $entityManager): Response
+    {
+        $user = $this->getUser();
+        if (!$user instanceof User) {
+            throw $this->createAccessDeniedException();
+        }
+
+        if ($request->isMethod('POST')) {
+            try {
+                if (!$this->isCsrfTokenValid('profile_edit', (string) $request->request->get('_token'))) {
+                    throw new \InvalidArgumentException('Session expirée : rechargez le formulaire et réessayez.');
+                }
+
+                $fullName = trim((string) $request->request->get('fullname'));
+                $email    = strtolower(trim((string) $request->request->get('email')));
+                $phone    = trim((string) $request->request->get('phone'));
+                $address  = trim((string) $request->request->get('address'));
+
+                if ($fullName === '' || $email === '') {
+                    throw new \InvalidArgumentException('Nom complet et email sont requis.');
+                }
+                if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+                    throw new \InvalidArgumentException('Adresse email invalide.');
+                }
+                $existing = $entityManager->getRepository(User::class)->findOneBy(['email' => $email]);
+                if ($existing && $existing->getId() !== $user->getId()) {
+                    throw new \InvalidArgumentException('Cet email est déjà utilisé par un autre compte.');
+                }
+
+                // Changement de mot de passe : traité seulement si au moins un
+                // des trois champs est rempli (sinon le mot de passe est conservé).
+                $current = (string) $request->request->get('current_password');
+                $new     = (string) $request->request->get('new_password');
+                $confirm = (string) $request->request->get('new_password_confirm');
+                if ($current !== '' || $new !== '' || $confirm !== '') {
+                    if (!$this->userPasswordHasher->isPasswordValid($user, $current)) {
+                        throw new \InvalidArgumentException('Mot de passe actuel incorrect.');
+                    }
+                    if (strlen($new) < 8 || $new !== $confirm) {
+                        throw new \InvalidArgumentException('Le nouveau mot de passe doit faire au moins 8 caractères et être identique dans les deux champs.');
+                    }
+                    $user->setPassword($this->userPasswordHasher->hashPassword($user, $new));
+                }
+
+                $user->setFullName(strtoupper($fullName));
+                $user->setEmail($email);
+                $user->setUsername($email);
+                $user->setPhone($phone !== '' ? $phone : null);
+                $user->setAddress($address !== '' ? $address : null);
+                $entityManager->flush();
+
+                $this->addFlash('success', 'Profil mis à jour.');
+                return $this->redirectToRoute('app_profile');
+            } catch (\InvalidArgumentException $e) {
+                $this->addFlash('danger', $e->getMessage());
+            }
+        }
+
+        return $this->render('user/profile.html.twig', [
+            'user' => $user,
+        ]);
+    }
+
     #[Route('/user/{id}/show', name: 'app_user_show_by_id', methods: ['GET'])]
     public function showById(SessionInterface $session, User $user, EntityManagerInterface $entityManager): Response
     {
