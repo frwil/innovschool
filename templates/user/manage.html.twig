@@ -56,6 +56,9 @@
         <li class="nav-item">
             <a class="nav-link" id="roles-tab" data-bs-toggle="tab" href="#roles" role="tab" aria-controls="roles" aria-selected="false">Rôles</a>
         </li>
+        <li class="nav-item">
+            <a class="nav-link" id="direct-perms-tab" data-bs-toggle="tab" href="#direct-perms" role="tab" aria-controls="direct-perms" aria-selected="false">Droits directs</a>
+        </li>
         {% endif %}
         <li class="nav-item">
             <a class="nav-link" id="others-tab" data-bs-toggle="tab" href="#others" role="tab" aria-controls="others" aria-selected="false">Autres</a>
@@ -131,9 +134,48 @@
         </div>
         {% endif %}
 
+        <!-- Onglet Droits directs (surcharges individuelles, en plus des rôles) -->
+        {% if is_granted('perm', 'roles.assign') %}
+        <div class="tab-pane fade" id="direct-perms" role="tabpanel" aria-labelledby="direct-perms-tab">
+            <form id="direct-perms-form" method="post">
+                <input type="hidden" name="_token" value="{{ csrf_token('user_permissions') }}">
+                <p class="text-muted small mb-2">
+                    Les droits hérités des rôles restent coché et verrouillés ; cochez une case pour
+                    forcer un droit <strong>en plus</strong> de l'héritage, décochez pour retirer la
+                    surcharge. Les droits d'un module désactivé sont gelés.
+                </p>
+                <div id="direct-perms-list" style="max-height: 420px; overflow-y: auto; border: 1px solid #dee2e6; border-radius: .25rem; padding: 10px;">
+                    {% for category, permissions in permissions_by_category %}
+                    <div class="direct-cat mb-2" data-category="{{ category }}" data-frozen="{{ category in frozen_categories ? '1' : '0' }}">
+                        <div class="fw-bold small">
+                            {{ category_labels[category] ?? category }}
+                            {% if category in frozen_categories %}
+                                <span class="badge badge-warning" title="Gelé : module désactivé, les surcharges reprendront à la réactivation.">
+                                    <i class="fa fa-snowflake"></i> gelé
+                                </span>
+                            {% endif %}
+                        </div>
+                        {% for code, label in permissions %}
+                        <div class="form-check form-switch">
+                            <input class="form-check-input direct-perm-check" type="checkbox" role="switch"
+                                   id="direct-perm-{{ code }}" name="permissions[]" value="{{ code }}"
+                                   data-code="{{ code }}">
+                            <label class="form-check-label" for="direct-perm-{{ code }}">
+                                {{ label }} <small class="text-muted">({{ code }})</small>
+                                <span class="perm-origin small"></span>
+                            </label>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% endfor %}
+                </div>
+                <button type="submit" class="btn btn-primary mt-3">Enregistrer les droits directs</button>
+            </form>
+        </div>
+        {% endif %}
+
         <!-- Onglet Autres -->
-        <div class="tab-pane fade" id="others" role="tabpanel" aria-labelledby="others-tab">
-            <form id="sections-classes-form" method="post">
+        <div class="tab-pane fade" id="others" role="tabpanel" aria-labelledby="others-tab">            <form id="sections-classes-form" method="post">
                 <input type="hidden" id="user-id-sections" name="id">
                 <div class="form-group">
                     <label for="sections">Sections</label>
@@ -272,6 +314,27 @@
                             });
                         }
                         $('#user-id-roles').val(data.id);
+                        // Onglet Droits directs : hérités (rôles) verrouillés, surcharges éditables.
+                        if ($('#direct-perms-list').length && data.inherited) {
+                            var overrides = data.overrides || [];
+                            $('.direct-perm-check').each(function () {
+                                var code = $(this).data('code');
+                                var $origin = $(this).closest('.form-check').find('.perm-origin');
+                                var frozen = $(this).closest('.direct-cat').data('frozen') === '1';
+                                $(this).prop('checked', false).prop('disabled', false);
+                                $origin.text('');
+                                if (frozen) {
+                                    $(this).prop('disabled', true);
+                                }
+                                if (overrides.indexOf(code) !== -1) {
+                                    $(this).prop('checked', true);
+                                    $origin.text(frozen ? ' (surcharge gelée)' : ' (surcharge)');
+                                } else if (data.inherited.indexOf(code) !== -1) {
+                                    $(this).prop('checked', true).prop('disabled', true);
+                                    $origin.text(' (hérité du rôle)');
+                                }
+                            });
+                        }
                         // Préremplir les sections et classes si elles existent
                         $('#sections-classes-form').append('<input type="hidden" id="class_selected" value="' + data.classes + '">');
                         $('#sections').val(data.sections).trigger('change');
@@ -391,6 +454,31 @@
                     },
                     error: function (xhr) {
                         var message = 'Une erreur est survenue lors de l\'enregistrement des rôles.';
+                        if (xhr.responseJSON && xhr.responseJSON.error) {
+                            message = xhr.responseJSON.error;
+                        }
+                        alert(message);
+                    }
+                });
+            });
+            // Soumission AJAX des surcharges de droits directs
+            $('#direct-perms-form').on('submit', function (e) {
+                e.preventDefault();
+                var userId = $('#user-id').val();
+                $.ajax({
+                    url: '/users/user/' + userId + '/permissions',
+                    method: 'POST',
+                    data: $(this).serialize(),
+                    success: function (data) {
+                        if (data.error) {
+                            alert(data.error);
+                        } else {
+                            alert(data.success || 'Droits directs enregistrés.');
+                            location.reload();
+                        }
+                    },
+                    error: function (xhr) {
+                        var message = 'Une erreur est survenue lors de l\'enregistrement des droits directs.';
                         if (xhr.responseJSON && xhr.responseJSON.error) {
                             message = xhr.responseJSON.error;
                         }

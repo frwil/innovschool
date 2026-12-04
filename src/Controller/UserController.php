@@ -36,6 +36,8 @@ use App\Service\StringHelper;
 use App\Service\OperationLogger;
 use App\Service\AccessRightsService;
 use App\Service\StudentStatusService;
+use App\Service\ModuleManager;
+use App\Service\PermissionCatalog;
 use App\Entity\AdmissionReductions;
 use Symfony\Component\Security\Core\Exception\AccessDeniedException;
 
@@ -49,12 +51,33 @@ final class UserController extends AbstractController
     private EntityManagerInterface $entityManager;
     private UserPasswordHasherInterface $userPasswordHasher;
     private $sectionRepository;
+    private PermissionCatalog $catalog;
+    private ModuleManager $moduleManager;
 
-    public function __construct(UserPasswordHasherInterface $userPasswordHasher, \App\Repository\StudyLevelRepository $sectionRepository)
-    {
+    public function __construct(
+        UserPasswordHasherInterface $userPasswordHasher,
+        \App\Repository\StudyLevelRepository $sectionRepository,
+        PermissionCatalog $catalog,
+        ModuleManager $moduleManager,
+    ) {
         $this->userPasswordHasher = $userPasswordHasher;
         $this->imageOptimizer = new ImageOptimizer();
         $this->sectionRepository = $sectionRepository;
+        $this->catalog = $catalog;
+        $this->moduleManager = $moduleManager;
+    }
+
+    /** @return list<string> catégories dont le module est désactivé (gel) */
+    private function getFrozenCategories(): array
+    {
+        $frozen = [];
+        foreach (PermissionCatalog::MODULE_CATEGORIES as $category) {
+            if (!$this->moduleManager->isEnabled($category)) {
+                $frozen[] = $category;
+            }
+        }
+
+        return $frozen;
     }
 
     #[Route('/student', name: 'app_student_index', methods: ['GET'])]
@@ -565,6 +588,10 @@ final class UserController extends AbstractController
             'sections' => $sections,
             'classes' => $classes,
             'assignable_roles' => $accessRightsService->getAssignableRoles($actor),
+            'can_assign_roles' => $accessRightsService->canAssignRoles($actor),
+            'permissions_by_category' => $this->catalog->getPermissions(),
+            'category_labels' => $this->catalog->getCategoryLabels(),
+            'frozen_categories' => $this->getFrozenCategories(),
         ]);
     }
 
@@ -783,7 +810,7 @@ final class UserController extends AbstractController
     }
 
     #[Route('/user/{id}/manage', name: 'app_user_manage_edit', methods: ['GET', 'POST'])]
-    public function manageEdit(int $id, Request $request, EntityManagerInterface $entityManager, OperationLogger $operationLogger,SessionInterface $session): JsonResponse
+    public function manageEdit(int $id, Request $request, EntityManagerInterface $entityManager, OperationLogger $operationLogger, SessionInterface $session, AccessRightsService $accessRightsService): JsonResponse
     {
         if (!$this->isGranted('perm', 'users.edit')) {
             return new JsonResponse(['error' => 'Accès refusé'], 403);
@@ -933,8 +960,40 @@ final class UserController extends AbstractController
             'address' => $user->getAddress(),
             'sections' => $sections,
             'classes' => $classes,
-            'roles' => $user->getRoles()
+            'roles' => $user->getRoles(),
+            'overrides' => $accessRightsService->getUserOverrideNames($user),
+            'inherited' => $entityManager->getRepository(\App\Entity\Permission::class)->findNamesByRoleNames($user->getRoles()),
         ]);
+    }
+
+    #[Route('/user/{id}/permissions', name: 'app_user_manage_permissions', methods: ['POST'])]
+    public function managePermissions(int $id, Request $request, EntityManagerInterface $entityManager, AccessRightsService $accessRightsService, SessionInterface $session): JsonResponse
+    {
+        if (!$this->isGranted('perm', 'roles.assign')) {
+            return new JsonResponse(['error' => 'Accès refusé'], 403);
+        }
+
+        if (!$this->isCsrfTokenValid('user_permissions', (string) $request->request->get('_token'))) {
+            return $this->json(['error' => 'Token CSRF invalide.'], Response::HTTP_BAD_REQUEST);
+        }
+
+        $actor = $this->getUser();
+        assert($actor instanceof User);
+        $target = $entityManager->getRepository(User::class)->find($id);
+        if (!$target) {
+            return $this->json(['error' => 'Utilisateur introuvable.'], Response::HTTP_NOT_FOUND);
+        }
+
+        try {
+            $accessRightsService->applyUserOverrides($actor, $target, $request->request->all('permissions') ?: [], [
+                'school' => $session->get('school_id'),
+                'period' => $session->get('period_id'),
+            ]);
+        } catch (AccessDeniedException $e) {
+            return $this->json(['error' => $e->getMessage()], Response::HTTP_FORBIDDEN);
+        }
+
+        return $this->json(['success' => 'Droits directs enregistrés.']);
     }
 
     #[Route('/user/get-classes', name: 'app_get_classes', methods: ['POST'])]

@@ -5,6 +5,7 @@ namespace App\Security\Voter;
 use App\Entity\User;
 use App\Repository\PermissionRepository;
 use App\Repository\RoleRepository;
+use App\Repository\UserPermissionRepository;
 use App\Service\ModuleManager;
 use App\Service\PermissionCatalog;
 use Doctrine\DBAL\Exception\TableNotFoundException;
@@ -37,6 +38,7 @@ class PermissionVoter extends Voter
     public function __construct(
         private PermissionRepository $permissionRepository,
         private RoleRepository $roleRepository,
+        private UserPermissionRepository $userPermissionRepository,
         private PermissionCatalog $catalog,
         private ModuleManager $moduleManager,
     ) {
@@ -60,7 +62,7 @@ class PermissionVoter extends Voter
 
         $key = $user->getId() . '|' . md5(serialize($user->getRoles()));
         if (!isset($this->cache[$key])) {
-            $this->cache[$key] = $this->resolvePermissionNames($user->getRoles());
+            $this->cache[$key] = $this->resolvePermissionNames($user);
         }
 
         $names = $this->cache[$key];
@@ -85,21 +87,28 @@ class PermissionVoter extends Voter
     }
 
     /**
-     * @param list<string> $roleNames
+     * Permissions effectives : héritage des rôles + surcharges individuelles
+     * (access_user_permission), le tout filtré par le gel des modules.
+     *
      * @return list<string>
      */
-    private function resolvePermissionNames(array $roleNames): array
+    private function resolvePermissionNames(User $user): array
     {
+        $roleNames = $user->getRoles();
         try {
             // Filet anti-lockout : seed pas encore joué → ROLE_ADMIN garde tout.
             if ($this->roleRepository->count([]) === 0) {
                 return in_array('ROLE_ADMIN', $roleNames, true) ? ['*'] : [];
             }
 
-            $names = $this->permissionRepository->findNamesByRoleNames($roleNames);
+            $names = array_values(array_unique(array_merge(
+                $this->permissionRepository->findNamesByRoleNames($roleNames),
+                $this->userPermissionRepository->findPermissionNamesByUser((int) $user->getId())
+            )));
 
             // Gel module : les permissions des catégories pilotées par module
-            // sont inertes quand le module est désactivé (droits conservés).
+            // sont inertes quand le module est désactivé (droits conservés) —
+            // y compris les surcharges individuelles.
             return array_values(array_filter(
                 $names,
                 function (string $name): bool {

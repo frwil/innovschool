@@ -6,8 +6,10 @@ use App\Entity\Permission;
 use App\Entity\Role;
 use App\Entity\RolePermission;
 use App\Entity\User;
+use App\Entity\UserPermission;
 use App\Repository\PermissionRepository;
 use App\Repository\RoleRepository;
+use App\Repository\UserPermissionRepository;
 use App\Repository\UserRepository;
 use Doctrine\DBAL\Exception\TableNotFoundException;
 use Doctrine\ORM\EntityManagerInterface;
@@ -31,6 +33,7 @@ final class AccessRightsService
         private PermissionRepository $permissionRepository,
         private RoleRepository $roleRepository,
         private UserRepository $userRepository,
+        private UserPermissionRepository $userPermissionRepository,
         private PermissionCatalog $catalog,
         private OperationLogger $operationLogger,
         private EntityManagerInterface $entityManager,
@@ -122,7 +125,10 @@ final class AccessRightsService
             return ['*'];
         }
 
-        return $this->permissionRepository->findNamesByRoleNames($actor->getRoles());
+        return array_values(array_unique(array_merge(
+            $this->permissionRepository->findNamesByRoleNames($actor->getRoles()),
+            $this->userPermissionRepository->findPermissionNamesByUser((int) $actor->getId())
+        )));
     }
 
     private function actorHasPermission(User $actor, string $permission): bool
@@ -257,6 +263,94 @@ final class AccessRightsService
             $target->getId(),
             null,
             $auditContext
+        );
+    }
+
+    /**
+     * Noms des surcharges individuelles d'un utilisateur (en plus des rôles).
+     *
+     * @return list<string>
+     */
+    public function getUserOverrideNames(User $target): array
+    {
+        return $this->userPermissionRepository->findPermissionNamesByUser((int) $target->getId());
+    }
+
+    /**
+     * Applique les surcharges individuelles d'un utilisateur (remplacement de
+     * l'ensemble, modèle positif uniquement). Règles :
+     * - l'acteur doit pouvoir attribuer des rôles (roles.assign/superadmin) ;
+     * - cible non-admin (un superadmin gère tout, un admin gère les non-admins) ;
+     * - anti-escalation : chaque permission accordée doit être possédée par l'acteur ;
+     * - gel module : les surcharges des modules désactivés sont préservées.
+     *
+     * @param list<string>        $permissionNames
+     * @param array<string, mixed> $auditContext
+     */
+    public function applyUserOverrides(User $actor, User $target, array $permissionNames, array $auditContext = []): void
+    {
+        if (!$this->canAssignRoles($actor)) {
+            throw new AccessDeniedException('Vous n\'êtes pas autorisé à attribuer des droits.');
+        }
+        if ($target->getId() === $actor->getId()) {
+            throw new AccessDeniedException('Vous ne pouvez pas modifier vos propres droits.');
+        }
+        if (!$this->isSuperAdmin($actor)
+            && (in_array('ROLE_SUPER_ADMIN', $target->getRoles(), true) || in_array('ROLE_ADMIN', $target->getRoles(), true))) {
+            throw new AccessDeniedException('Seul un super-administrateur peut modifier les droits d\'un administrateur.');
+        }
+
+        $actorNames = $this->getActorPermissionNames($actor);
+        foreach ($permissionNames as $name) {
+            if (!in_array('*', $actorNames, true) && !in_array($name, $actorNames, true)) {
+                throw new AccessDeniedException(sprintf(
+                    'Vous ne pouvez pas accorder la permission « %s » que vous ne possédez pas vous-même.',
+                    $name
+                ));
+            }
+        }
+
+        // Gel module : les cases désactivées ne sont pas soumises — sans garde,
+        // l'enregistrement supprimerait les surcharges gelées. On les préserve.
+        $frozenNames = array_flip($this->getFrozenPermissionNames());
+        $current = $this->getUserOverrideNames($target);
+        $submitted = array_values(array_unique(array_filter(
+            $permissionNames,
+            fn (string $name) => !isset($frozenNames[$name])
+        )));
+        foreach ($current as $name) {
+            if (isset($frozenNames[$name]) && !in_array($name, $submitted, true)) {
+                $submitted[] = $name;
+            }
+        }
+
+        // Remplacement de l'ensemble : retirer les lignes absentes, ajouter les nouvelles.
+        $existingNames = array_flip($current);
+        foreach ($current as $name) {
+            if (!in_array($name, $submitted, true)) {
+                $row = $this->userPermissionRepository->findForUserAndPermissionName((int) $target->getId(), $name);
+                if ($row) {
+                    $this->entityManager->remove($row);
+                }
+            }
+        }
+        foreach ($submitted as $name) {
+            if (isset($existingNames[$name])) {
+                continue;
+            }
+            $permission = $this->permissionRepository->findOneBy(['name' => $name]);
+            if (!$permission) {
+                continue;
+            }
+            $this->entityManager->persist(
+                (new UserPermission())->setUser($target)->setPermission($permission)
+            );
+        }
+        $this->entityManager->flush();
+
+        $this->operationLogger->log(
+            'Modification des surcharges de droits de l\'utilisateur ' . $target->getFullName(),
+            'INFO', 'User', $target->getId(), null, $auditContext
         );
     }
 
