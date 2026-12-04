@@ -199,6 +199,16 @@ class InstallController extends AbstractController
             throw new \RuntimeException('Impossible de changer le mot de passe MySQL : ' . $e->getMessage());
         }
 
+        // MySQL a DEUX comptes root distincts : 'root'@'%' (TCP distant) et
+        // 'root'@'localhost' (socket/127.0.0.1). Sans ce second ALTER, les
+        // connexions locales (mysqldump sans -h, backup.ps1, -h 127.0.0.1)
+        // échouent en « access denied for user 'root'@'localhost' ».
+        try {
+            $conn->executeStatement(sprintf("ALTER USER '%s'@'localhost' IDENTIFIED BY :pwd", $dsn['user']), ['pwd' => $new1]);
+        } catch (\Throwable) {
+            // Compte absent sur certaines installations : rien à faire.
+        }
+
         // Vérification avec le nouveau mot de passe avant de toucher aux fichiers.
         $pdo = new \PDO(
             sprintf('mysql:host=%s;port=%d;dbname=%s', $dsn['host'], $dsn['port'], $dsn['dbname']),
@@ -215,9 +225,13 @@ class InstallController extends AbstractController
             $this->writeDatabaseUrlIn($this->projectDir . '/.env.prod', $dsn, $new1);
             @unlink($this->projectDir . '/.env.local.php');
         } catch (\Throwable $e) {
-            // Rollback du mot de passe si l'écriture échoue
+            // Rollback du mot de passe si l'écriture échoue (les deux comptes).
             try {
                 $conn->executeStatement(sprintf("ALTER USER '%s'@'%%' IDENTIFIED BY :pwd", $dsn['user']), ['pwd' => $dsn['password']]);
+            } catch (\Throwable) {
+            }
+            try {
+                $conn->executeStatement(sprintf("ALTER USER '%s'@'localhost' IDENTIFIED BY :pwd", $dsn['user']), ['pwd' => $dsn['password']]);
             } catch (\Throwable) {
             }
             if ($backupEnv !== null) {

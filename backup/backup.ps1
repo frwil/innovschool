@@ -59,6 +59,31 @@ $DbUser = [System.Uri]::UnescapeDataString($Matches[1])
 $DbPass = [System.Uri]::UnescapeDataString($Matches[2])
 $DbName = [System.Uri]::UnescapeDataString($Matches[3])
 
+# ── Espace disque : contrôle AVANT le dump ────────────────────────────────
+# Un disque plein fait mourir gzip en cours de pipe et mysqldump échoue avec
+# un « Got errno 32 on write » peu explicite : on prévient proprement.
+try {
+    $rootPath = [System.IO.Path]::GetPathRoot($BackupRoot)
+    $drive = [System.IO.DriveInfo]::new($rootPath)
+    if ($drive.AvailableFreeSpace -lt 500MB) {
+        Log "ERREUR : espace disque insuffisant sur $($drive.Name) ($([math]::Round($drive.AvailableFreeSpace / 1MB)) Mo libres) : sauvegarde ignorée."
+        exit 1
+    }
+} catch {
+    Log "AVERTISSEMENT : impossible de vérifier l'espace disque hôte ($($_.Exception.Message))."
+}
+
+# Espace libre dans le conteneur (le dump transite par son /tmp avant docker cp).
+try {
+    $freeKb = ((& docker exec $DbContainer sh -c "df -Pk /tmp | awk 'NR==2 {print `$4}'" 2>&1) -join "").Trim()
+    if ($freeKb -match '^\d+$' -and [int]$freeKb -lt 102400) {
+        Log "ERREUR : espace disque insuffisant dans le conteneur $DbContainer ($([math]::Round([int]$freeKb / 1024)) Mo libres sur /tmp) : sauvegarde ignorée."
+        exit 1
+    }
+} catch {
+    Log "AVERTISSEMENT : impossible de vérifier l'espace disque du conteneur ($($_.Exception.Message))."
+}
+
 # --set-gtid-purged n'existe pas sous MariaDB
 try { $ver = (& docker exec $DbContainer sh -c "mysqld --version 2>/dev/null || mariadbd --version 2>/dev/null" 2>&1) -join " " } catch { $ver = "" }
 $GtidFlag = if ($ver -match "MariaDB") { "" } else { "--set-gtid-purged=OFF" }
@@ -71,7 +96,7 @@ $sqlCmd = "mysqldump --single-transaction --quick --routines --events --triggers
 Log "Début de la sauvegarde de la base « $DbName »."
 try { & docker exec -e "MYSQL_PWD=$DbPass" $DbContainer sh -c $sqlCmd 2>&1 | Out-Null } catch {}
 if ($LASTEXITCODE -ne 0) {
-    Log "ERREUR : mysqldump a échoué (code $LASTEXITCODE)."
+    Log "ERREUR : mysqldump a échoué (code $LASTEXITCODE) — vérifiez l'espace disque (hôte et conteneur) et les identifiants MySQL (les comptes 'root'@'%' et 'root'@'localhost' doivent avoir le même mot de passe)."
     try { & docker exec $DbContainer rm -f $remote 2>&1 | Out-Null } catch {}
     exit 1
 }
