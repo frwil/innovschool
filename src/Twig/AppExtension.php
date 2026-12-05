@@ -35,7 +35,13 @@ class AppExtension extends AbstractExtension implements GlobalsInterface
 
     public function getGlobals(): array
     {
-        $session = $this->requestStack->getSession();
+        // Une page d'erreur peut être rendue sans session (ex. 404 avant
+        // connexion) : le rendu ne doit jamais échouer pour cette raison.
+        try {
+            $session = $this->requestStack->getSession();
+        } catch (\Throwable) {
+            $session = null;
+        }
 
         // Toutes les lectures en base sont protégées : la page /install doit
         // rester affichable même si MySQL est injoignable (premier démarrage).
