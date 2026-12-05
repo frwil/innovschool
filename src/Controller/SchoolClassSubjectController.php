@@ -40,6 +40,30 @@ final class SchoolClassSubjectController extends AbstractController
         $this->entityManager = $entityManager;
     }
 
+    /**
+     * Liste des matières (JSON) : recharge le select #subjects après création
+     * (référencée par study_subject/show.html.twig — la route manquait et
+     * faisait planter le rendu en 500).
+     */
+    #[Route('/study/subjects', name: 'app_get_study_subjects', methods: ['GET'])]
+    public function getStudySubjects(SessionInterface $session): JsonResponse
+    {
+        if (!$this->isGranted('perm', 'subjects.view')) {
+            return $this->json(['error' => 'Accès refusé'], Response::HTTP_FORBIDDEN);
+        }
+
+        $this->session = $session;
+        $this->currentSchool = $this->entityManager->getRepository(School::class)->find($this->session->get('school_id'));
+        $this->currentPeriod = $this->entityManager->getRepository(SchoolPeriod::class)->find($this->session->get('period_id'));
+
+        $subjects = $this->entityManager->getRepository(StudySubject::class)->findBy([], ['name' => 'ASC']);
+
+        return $this->json(array_map(
+            fn (StudySubject $s) => ['id' => $s->getId(), 'name' => $s->getName()],
+            $subjects
+        ));
+    }
+
     #[Route('/study', name: 'app_study_show', methods: ['GET', 'POST'])]
     public function showStudies(
         Request $request,
