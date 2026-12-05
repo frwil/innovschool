@@ -227,7 +227,7 @@ final class SchoolPeriodController extends AbstractController
     #[Route('/{id}/delete-check', name: 'app_school_period_delete_check', methods: ['GET'])]
     public function deleteCheck(SchoolPeriod $schoolPeriod, SchoolPeriodRepository $schoolPeriodRepository, SchoolPeriodDeletionService $deletionService): Response
     {
-        $this->denyAccessUnlessGranted('perm', 'periods.view');
+        $this->denyAccessUnlessGranted('perm', 'periods.delete');
 
         if ($schoolPeriodRepository->hasLaterThan($schoolPeriod)) {
             $this->addFlash('error', sprintf(

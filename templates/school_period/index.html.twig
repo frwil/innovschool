@@ -43,7 +43,7 @@
                     <td>
                         {# Seule la dernière période peut être supprimée : la vérification
                            des données liées se fait sur la page dédiée. #}
-                        {% if latest is not null and school_period.id == latest.id %}
+                        {% if is_granted('perm', 'periods.delete') and latest is not null and school_period.id == latest.id %}
                         <a class="btn btn-sm btn-danger" href="{{ path('app_school_period_delete_check', {'id': school_period.id}) }}">Supprimer</a>
                         {% endif %}
                     </td>
