@@ -12,6 +12,8 @@ use App\Repository\AppLicenseRepository;
 use App\Repository\SchoolPeriodRepository;
 use App\Service\LicenseCrypto;
 use App\Service\LicenseManager;
+use App\Service\PermissionSyncService;
+use App\Service\ReferenceDataSeeder;
 use Doctrine\DBAL\Exception\ConnectionException;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -38,6 +40,8 @@ class InstallController extends AbstractController
         private AppLicenseRepository $licenseRepo,
         private SchoolPeriodRepository $periodRepo,
         private FpmReloadSubscriber $fpmReload,
+        private PermissionSyncService $permissionSync,
+        private ReferenceDataSeeder $referenceData,
         private string $projectDir,
     ) {}
 
@@ -369,6 +373,19 @@ class InstallController extends AbstractController
         }
         if ($data['periodCount'] < 1) {
             throw new \InvalidArgumentException('Impossible de terminer : aucune année scolaire (étape 4).');
+        }
+
+        // Données de référence et système de droits : intégrés à
+        // l'installation (idempotents — rejouables sans risque).
+        try {
+            $this->permissionSync->sync();
+        } catch (\Throwable $e) {
+            $this->addFlash('warning', 'Synchronisation des permissions impossible : ' . $e->getMessage());
+        }
+        try {
+            $this->referenceData->seed();
+        } catch (\Throwable $e) {
+            $this->addFlash('warning', 'Seed des données de référence impossible : ' . $e->getMessage());
         }
 
         $lock = $this->projectDir . '/installed.lock';
