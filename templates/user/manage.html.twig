@@ -202,15 +202,15 @@
 </div>
 
 {% if is_granted('perm', 'users.create') or is_granted('perm', 'students.create') or is_granted('perm', 'teachers.create') %}
-<div class="d-flex gap-2 mt-4 mb-3">
+<div class="d-flex flex-nowrap gap-2 mt-4 mb-3" style="overflow-x:auto;">
     {% if is_granted('perm', 'users.create') %}
-    <a href="{{ path('app_user_manage_new') }}" class="btn btn-primary"><i class="fa fa-user-plus"></i> Nouvel utilisateur</a>
+    <a href="{{ path('app_user_manage_new') }}" class="btn btn-primary flex-shrink-0" style="white-space:nowrap;"><i class="fa fa-user-plus"></i> Nouvel utilisateur</a>
     {% endif %}
     {% if is_granted('perm', 'students.create') %}
-    <a href="{{ path('app_student_index') }}" class="btn btn-success">Ajouter un élève</a>
+    <a href="{{ path('app_student_index') }}" class="btn btn-success flex-shrink-0" style="white-space:nowrap;">Ajouter un élève</a>
     {% endif %}
     {% if is_granted('perm', 'teachers.create') %}
-    <a href="{{ path('app_teacher_index') }}" class="btn btn-success">Ajouter un enseignant</a>
+    <a href="{{ path('app_teacher_index') }}" class="btn btn-success flex-shrink-0" style="white-space:nowrap;">Ajouter un enseignant</a>
     {% endif %}
 </div>
 {% endif %}
