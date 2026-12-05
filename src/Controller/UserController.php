@@ -788,6 +788,11 @@ final class UserController extends AbstractController
                         'school' => $school?->getId(),
                         'period' => $session->get('period_id'),
                     ]);
+                    // Droits directs par rubrique (en plus des rôles).
+                    $accessRightsService->applyUserOverrides($actor, $user, $request->request->all('permissions') ?: [], [
+                        'school' => $school?->getId(),
+                        'period' => $session->get('period_id'),
+                    ]);
                 } else {
                     $user->setRoles(['ROLE_USER']);
                     $entityManager->flush();
@@ -805,6 +810,9 @@ final class UserController extends AbstractController
         return $this->render('user/new.html.twig', [
             'assignable_roles' => $accessRightsService->getAssignableRoles($actor),
             'can_assign_roles' => $accessRightsService->canAssignRoles($actor),
+            'permissions_by_category' => $this->catalog->getPermissions(),
+            'category_labels' => $this->catalog->getCategoryLabels(),
+            'frozen_categories' => $this->getFrozenCategories(),
             'old' => $request->request->all(),
         ]);
     }

@@ -68,20 +68,58 @@
 
     {% if can_assign_roles %}
     <h5 class="mt-4 mb-3"><i class="fa fa-shield"></i> Droits d'accès</h5>
-    <div id="roles-switches">
-        {% for assignable_role in assignable_roles %}
-        <div class="form-check form-switch">
-            <input class="form-check-input" type="checkbox" role="switch"
-                   id="new-role-{{ loop.index }}" name="roles[]"
-                   value="{{ assignable_role.name }}"
-                   {% if assignable_role.name in (old.roles|default([])) %}checked{% endif %}>
-            <label class="form-check-label" for="new-role-{{ loop.index }}">
-                {{ assignable_role.label }}
-                <small class="text-muted">({{ assignable_role.name }})</small>
-            </label>
+    <p class="text-muted small mb-2">
+        Les droits se donnent de deux façons, qui s'additionnent :<br>
+        <strong>1. Les rôles</strong> — des paquets de droits prêts à l'emploi (un utilisateur peut en porter plusieurs).<br>
+        <strong>2. Les rubriques</strong> — des droits précis accordés en plus des rôles (utile pour une exception).
+    </p>
+
+    <div class="card mb-3">
+        <div class="card-header py-2"><strong>1. Rôles</strong> <small class="text-muted">(paquets de droits)</small></div>
+        <div class="card-body py-2">
+            {% for assignable_role in assignable_roles %}
+            <div class="form-check form-switch">
+                <input class="form-check-input" type="checkbox" role="switch"
+                       id="new-role-{{ loop.index }}" name="roles[]"
+                       value="{{ assignable_role.name }}"
+                       {% if assignable_role.name in (old.roles|default([])) %}checked{% endif %}>
+                <label class="form-check-label" for="new-role-{{ loop.index }}">
+                    {{ assignable_role.label }}
+                    <small class="text-muted">({{ assignable_role.name }})</small>
+                </label>
+            </div>
+            {% endfor %}
+            <small class="form-text text-muted">Les rôles de profil (élève, enseignant, tuteur…) sont gérés automatiquement par l'application.</small>
         </div>
-        {% endfor %}
-        <small class="form-text text-muted">Les rôles de profil (élève, enseignant, tuteur…) sont gérés automatiquement par l'application.</small>
+    </div>
+
+    <div class="card mb-0">
+        <div class="card-header py-2"><strong>2. Rubriques</strong> <small class="text-muted">(droits en plus des rôles)</small></div>
+        <div class="card-body py-2" style="max-height: 340px; overflow-y: auto;">
+            {% for category, permissions in permissions_by_category %}
+            <div class="direct-cat mb-2" data-frozen="{{ category in frozen_categories ? '1' : '0' }}">
+                <div class="fw-bold small">
+                    {{ category_labels[category] ?? category }}
+                    {% if category in frozen_categories %}
+                        <span class="badge badge-warning" title="Gelé : module désactivé, les droits reprendront à la réactivation.">
+                            <i class="fa fa-snowflake"></i> gelé
+                        </span>
+                    {% endif %}
+                </div>
+                {% for code, label in permissions %}
+                <div class="form-check form-switch">
+                    <input class="form-check-input" type="checkbox" role="switch"
+                           id="new-perm-{{ code }}" name="permissions[]" value="{{ code }}"
+                           {% if category in frozen_categories %}disabled{% endif %}
+                           {% if code in (old.permissions|default([])) %}checked{% endif %}>
+                    <label class="form-check-label" for="new-perm-{{ code }}">
+                        {{ label }} <small class="text-muted">({{ code }})</small>
+                    </label>
+                </div>
+                {% endfor %}
+            </div>
+            {% endfor %}
+        </div>
     </div>
     {% endif %}
 
