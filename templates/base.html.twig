@@ -595,21 +595,19 @@
 							</a>
 						</li>
 						{% endif %}
-						{% if is_granted('perm', 'schools.view') %}
-						<li class="nav-item">
-							<a data-turbo="false" href="{{path('app_school_index')}}" class="nav-link">
-								<i class="fa fa-cogs"></i>
-								<span>Gérer les établissements</span>
-							</a>
-						</li>
-						{% endif %}
-						{% if is_granted('perm', 'menu.update') or is_granted('perm', 'licence.view') %}
+						{% if is_granted('perm', 'menu.update') or is_granted('perm', 'licence.view') or is_granted('perm', 'schools.view') %}
 						<li class="nav-item sidebar-nav-item">
 							<a href="#" class="nav-link">
 								<i class="fa fa-wrench"></i>
 								<span>Paramêtres</span>
 							</a>
 							<ul class="nav sub-group-menu">
+								{% if is_granted('perm', 'schools.view') %}
+								<li class="nav-item">
+									<a data-turbo="false" href="{{path('app_school_index')}}" class="nav-link">
+										<i class="fas fa-angle-right"></i>Gérer les établissements</a>
+								</li>
+								{% endif %}
 								{% if is_granted('perm', 'update.view') %}
 								<li class="nav-item">
 									<a data-turbo="false" href="{{path('app_update_index')}}" class="nav-link">

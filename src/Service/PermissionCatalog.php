@@ -277,8 +277,8 @@ final class PermissionCatalog
     ];
 
     /** Permissions exclues du seed ROLE_ADMIN (réservées au superadmin). */
-    public const ADMIN_EXCLUDED_PREFIXES = ['schools.', 'periods.', 'year_migration.', 'licence.'];
-    public const ADMIN_EXCLUDED = ['modules.manage', 'system.update'];
+    public const ADMIN_EXCLUDED_PREFIXES = ['schools.', 'periods.', 'year_migration.'];
+    public const ADMIN_EXCLUDED = ['modules.manage', 'system.update', 'licence.renew', 'licence.payments'];
 
     /** @return array<string, array<string, string>> */
     public function getPermissions(): array
