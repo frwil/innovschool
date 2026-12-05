@@ -579,23 +579,7 @@
 							</ul>
 						</li>
 						{% endif %}
-						{% if is_granted('perm', 'periods.view') %}
-						<li class="nav-item">
-							<a data-turbo="false" href="{{path('app_school_period_index')}}" class="nav-link">
-								<i class="fa fa-calendar-day"></i>
-								<span>Périodes scolaires</span>
-							</a>
-						</li>
-						{% endif %}
-						{% if is_granted('perm', 'year_migration.view') %}
-						<li class="nav-item">
-							<a data-turbo="false" href="{{path('app_year_migration_index')}}" class="nav-link">
-								<i class="fa fa-graduation-cap"></i>
-								<span>Migration annuelle</span>
-							</a>
-						</li>
-						{% endif %}
-						{% if is_granted('perm', 'menu.update') or is_granted('perm', 'licence.view') or is_granted('perm', 'schools.view') %}
+						{% if is_granted('perm', 'menu.update') or is_granted('perm', 'licence.view') or is_granted('perm', 'schools.view') or is_granted('perm', 'periods.view') or is_granted('perm', 'year_migration.view') %}
 						<li class="nav-item sidebar-nav-item">
 							<a href="#" class="nav-link">
 								<i class="fa fa-wrench"></i>
@@ -606,6 +590,18 @@
 								<li class="nav-item">
 									<a data-turbo="false" href="{{path('app_school_index')}}" class="nav-link">
 										<i class="fas fa-angle-right"></i>Gérer les établissements</a>
+								</li>
+								{% endif %}
+								{% if is_granted('perm', 'periods.view') %}
+								<li class="nav-item">
+									<a data-turbo="false" href="{{path('app_school_period_index')}}" class="nav-link">
+										<i class="fas fa-angle-right"></i>Périodes scolaires</a>
+								</li>
+								{% endif %}
+								{% if is_granted('perm', 'year_migration.view') %}
+								<li class="nav-item">
+									<a data-turbo="false" href="{{path('app_year_migration_index')}}" class="nav-link">
+										<i class="fas fa-angle-right"></i>Migration annuelle</a>
 								</li>
 								{% endif %}
 								{% if is_granted('perm', 'update.view') %}
