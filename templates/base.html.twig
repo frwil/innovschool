@@ -343,7 +343,12 @@
 						<li class="nav-item">
 							<a href="{{ path('app_choose_school') }}" class="nav-link"
 								style="font-weight:bold; color:#fff;" title="Changer d'établissement">
+								{% if currentSchool.logo %}
+								<img src="{{ asset('uploads/logos/' ~ currentSchool.logo) }}" alt="{{ currentSchool.name }}"
+									style="width:26px;height:26px;border-radius:50%;object-fit:cover;margin-right:6px;vertical-align:middle;">
+								{% else %}
 								<i class="fas fa-home"></i>
+								{% endif %}
 								<span>{{ currentSchool.name }}</span>
 							</a>
 						</li>
@@ -598,23 +603,7 @@
 							</a>
 						</li>
 						{% endif %}
-						{% if is_granted('perm', 'licence.view') %}
-						<li class="nav-item">
-							<a data-turbo="false" href="{{path('app_licence_index')}}" class="nav-link">
-								<i class="fa fa-key"></i>
-								<span>Licence</span>
-							</a>
-						</li>
-						{% endif %}
-						{% if is_granted('perm', 'roles.view') %}
-						<li class="nav-item">
-							<a data-turbo="false" href="{{path('app_role_index')}}" class="nav-link">
-								<i class="fa fa-user-shield"></i>
-								<span>Rôles et permissions</span>
-							</a>
-						</li>
-						{% endif %}
-						{% if is_granted('perm', 'menu.update') %}
+						{% if is_granted('perm', 'menu.update') or is_granted('perm', 'licence.view') %}
 						<li class="nav-item sidebar-nav-item">
 							<a href="#" class="nav-link">
 								<i class="fa fa-wrench"></i>
@@ -633,22 +622,38 @@
 										<i class="fas fa-angle-right"></i>Modules</a>
 								</li>
 								{% endif %}
+								{% if is_granted('perm', 'licence.view') %}
+								<li class="nav-item">
+									<a data-turbo="false" href="{{path('app_licence_index')}}" class="nav-link">
+										<i class="fas fa-angle-right"></i>Licence</a>
+								</li>
+								{% endif %}
 							</ul>
 						</li>
 						{% endif %}
-						{% if is_granted('perm', 'users.view') %}
+						{% if is_granted('perm', 'users.view') or is_granted('perm', 'roles.view') %}
 						<li class="nav-item sidebar-nav-item">
 							<a href="#" class="nav-link">
 								<i class="flaticon-user"></i>
 								<span>Utilisateurs</span>
 							</a>
 							<ul class="nav sub-group-menu">
+								{% if is_granted('perm', 'users.view') %}
 								<li class="nav-item">
 									<a data-turbo="false" href="{{ path('app_user_manage') }}" class="nav-link">
 										<i class="fas fa-angle-right"></i>
 										<span>Gérer les utilisateurs</span>
 									</a>
 								</li>
+								{% endif %}
+								{% if is_granted('perm', 'roles.view') %}
+								<li class="nav-item">
+									<a data-turbo="false" href="{{ path('app_role_index') }}" class="nav-link">
+										<i class="fas fa-angle-right"></i>
+										<span>Rôles et permissions</span>
+									</a>
+								</li>
+								{% endif %}
 							</ul>
 						</li>
 						{% endif %}
