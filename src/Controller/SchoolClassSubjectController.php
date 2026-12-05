@@ -21,6 +21,7 @@ use App\Service\StringHelper;
 use App\Entity\SubjectGroup;
 use App\Entity\User;
 use App\Entity\Classe;
+use App\Entity\ClassOccurence;
 use App\Entity\School;
 use Symfony\Component\HttpFoundation\Session\SessionInterface;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -61,6 +62,70 @@ final class SchoolClassSubjectController extends AbstractController
         return $this->json(array_map(
             fn (StudySubject $s) => ['id' => $s->getId(), 'name' => $s->getName()],
             $subjects
+        ));
+    }
+
+    /**
+     * Matières (JSON, tableau) : reconstruction du tableau après affectation
+     * (référencée par study_subject/show.html.twig).
+     */
+    #[Route('/study/subjects/classes', name: 'app_get_study_subjects_classes', methods: ['GET'])]
+    public function getStudySubjectsClasses(SessionInterface $session): JsonResponse
+    {
+        if (!$this->isGranted('perm', 'subjects.view')) {
+            return $this->json(['error' => 'Accès refusé'], Response::HTTP_FORBIDDEN);
+        }
+
+        $this->session = $session;
+        $subjects = $this->entityManager->getRepository(StudySubject::class)->findBy([], ['name' => 'ASC']);
+
+        return $this->json(array_map(
+            fn (StudySubject $s) => ['id' => $s->getId(), 'name' => $s->getName(), 'slug' => $s->getSlug()],
+            $subjects
+        ));
+    }
+
+    /**
+     * Groupes de matières (JSON, select) : rechargement après création d'un
+     * groupe (référencée par study_subject/show.html.twig).
+     */
+    #[Route('/study/subjects/groups', name: 'app_get_study_subjects_groups', methods: ['GET'])]
+    public function getStudySubjectsGroups(SessionInterface $session): JsonResponse
+    {
+        if (!$this->isGranted('perm', 'subjects.view')) {
+            return $this->json(['error' => 'Accès refusé'], Response::HTTP_FORBIDDEN);
+        }
+
+        $this->session = $session;
+        $this->currentSchool = $this->entityManager->getRepository(School::class)->find($this->session->get('school_id'));
+        $this->currentPeriod = $this->entityManager->getRepository(SchoolPeriod::class)->find($this->session->get('period_id'));
+
+        $groups = $this->entityManager->getRepository(SubjectGroup::class)
+            ->findBy(['school' => $this->currentSchool, 'period' => $this->currentPeriod], ['description' => 'ASC']);
+
+        return $this->json(array_map(
+            fn (SubjectGroup $g) => ['id' => $g->getId(), 'name' => $g->getDescription()],
+            $groups
+        ));
+    }
+
+    /**
+     * Occurrences d'une classe (JSON) : coefficients par occurrence
+     * (référencée par study_subject/show.html.twig).
+     */
+    #[Route('/class-occurrence-from-list/{class}', name: 'app_get_class_occurence_from_list', methods: ['GET'])]
+    public function getClassOccurrenceFromList(string $class, SessionInterface $session): JsonResponse
+    {
+        if (!$this->isGranted('perm', 'subjects.view')) {
+            return $this->json(['error' => 'Accès refusé'], Response::HTTP_FORBIDDEN);
+        }
+
+        $this->session = $session;
+        $occurrences = $this->entityManager->getRepository(ClassOccurence::class)->findBy(['classe' => (int) $class]);
+
+        return $this->json(array_map(
+            fn (ClassOccurence $o) => ['id' => $o->getId(), 'name' => $o->getName()],
+            $occurrences
         ));
     }
 
