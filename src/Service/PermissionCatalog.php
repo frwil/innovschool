@@ -14,13 +14,25 @@ final class PermissionCatalog
     /** @var array<string, array<string, string>> catégorie => [code => libellé FR] */
     public const PERMISSIONS = [
         'users' => [
-            'users.view' => 'Voir les utilisateurs',
-            'users.create' => 'Créer des utilisateurs',
-            'users.edit' => 'Modifier les utilisateurs',
-            'users.delete' => 'Supprimer des utilisateurs',
-            'users.import' => 'Importer des utilisateurs',
-            'users.export' => 'Exporter des utilisateurs',
+            'users.view' => 'Voir les comptes utilisateurs',
+            'users.create' => 'Créer des comptes utilisateurs',
+            'users.edit' => 'Modifier les comptes utilisateurs',
+            'users.delete' => 'Supprimer des comptes utilisateurs',
+            'users.import' => 'Importer des comptes utilisateurs',
+            'users.export' => 'Exporter des comptes utilisateurs',
             'users.reset_password' => 'Réinitialiser les mots de passe',
+        ],
+        'students' => [
+            'students.view' => 'Voir les élèves',
+            'students.create' => 'Créer des élèves',
+            'students.edit' => 'Modifier les élèves',
+            'students.delete' => 'Supprimer des élèves',
+        ],
+        'teachers' => [
+            'teachers.view' => 'Voir les enseignants',
+            'teachers.create' => 'Créer des enseignants',
+            'teachers.edit' => 'Modifier les enseignants',
+            'teachers.delete' => 'Supprimer des enseignants',
         ],
         'roles' => [
             'roles.view' => 'Voir les rôles et leurs permissions',
@@ -131,7 +143,9 @@ final class PermissionCatalog
 
     /** @var array<string, string> */
     public const CATEGORY_LABELS = [
-        'users' => 'Utilisateurs',
+        'users' => 'Comptes utilisateurs',
+        'students' => 'Élèves',
+        'teachers' => 'Enseignants',
         'roles' => 'Droits d\'accès',
         'schools' => 'Établissements',
         'periods' => 'Périodes scolaires',
@@ -162,7 +176,7 @@ final class PermissionCatalog
      * @var array<string, list<string>>
      */
     public const MENU_CHILDREN = [
-        'menu.config' => ['classes.view', 'subjects.view', 'users.view'],
+        'menu.config' => ['classes.view', 'subjects.view', 'users.view', 'students.view', 'teachers.view'],
         'menu.admission' => ['admission.view', 'admission.reports', 'admission.finance', 'payments.view'],
         'menu.registration_card' => ['registration_card.view', 'registration_card.configure'],
         'menu.timetable' => ['timetable.view'],

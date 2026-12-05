@@ -87,7 +87,7 @@ final class UserController extends AbstractController
         SessionInterface $session,
         StudentStatusService $studentStatusService
     ): Response {
-        $this->denyAccessUnlessGranted('perm', 'users.view');
+        $this->denyAccessUnlessGranted('perm', 'students.view');
 
         $this->session = $session;
         $this->entityManager = $entityManager;
@@ -152,7 +152,7 @@ final class UserController extends AbstractController
     #[Route('/student/new', name: 'app_student_new', methods: ['POST'])]
     public function new(SessionInterface $session, Request $request, EntityManagerInterface $entityManager, OperationLogger $operationLogger): JsonResponse
     {
-        if (!$this->isGranted('perm', 'users.create')) {
+        if (!$this->isGranted('perm', 'students.create')) {
             return new JsonResponse(['error' => 'Accès refusé'], 403);
         }
 
@@ -820,10 +820,6 @@ final class UserController extends AbstractController
     #[Route('/user/{id}/manage', name: 'app_user_manage_edit', methods: ['GET', 'POST'])]
     public function manageEdit(int $id, Request $request, EntityManagerInterface $entityManager, OperationLogger $operationLogger, SessionInterface $session, AccessRightsService $accessRightsService): JsonResponse
     {
-        if (!$this->isGranted('perm', 'users.edit')) {
-            return new JsonResponse(['error' => 'Accès refusé'], 403);
-        }
-
         $this->session = $session;
         $this->entityManager = $entityManager;
         $this->currentSchool = $this->entityManager->getRepository(School::class)->find($this->session->get('school_id'));
@@ -832,6 +828,19 @@ final class UserController extends AbstractController
 
         if (!$user) {
             return $this->json(['error' => 'Utilisateur introuvable.'], Response::HTTP_NOT_FOUND);
+        }
+
+        // Distinction population / comptes : la fiche d'un élève est modifiable
+        // avec students.edit, celle d'un enseignant avec teachers.edit, sans
+        // qu'il soit nécessaire d'avoir users.edit (gestion des comptes).
+        $populationEdit = false;
+        if (in_array('ROLE_STUDENT', $user->getRoles(), true)) {
+            $populationEdit = $this->isGranted('perm', 'students.edit');
+        } elseif (in_array('ROLE_TEACHER', $user->getRoles(), true)) {
+            $populationEdit = $this->isGranted('perm', 'teachers.edit');
+        }
+        if (!$this->isGranted('perm', 'users.edit') && !$populationEdit) {
+            return new JsonResponse(['error' => 'Accès refusé'], 403);
         }
 
         if ($request->isMethod('POST')) {
@@ -1257,7 +1266,7 @@ final class UserController extends AbstractController
     #[Route('/teacher', name: 'app_teacher_index')]
     public function teacherIndex(SessionInterface $session, EntityManagerInterface $entityManager): Response
     {
-        $this->denyAccessUnlessGranted('perm', 'users.view');
+        $this->denyAccessUnlessGranted('perm', 'teachers.view');
 
         $this->session = $session;
         $this->entityManager = $entityManager;
@@ -1286,7 +1295,7 @@ final class UserController extends AbstractController
     #[Route('/teacher/new', name: 'app_teacher_new', methods: ['POST'])]
     public function teacherNew(SessionInterface $session, Request $request, EntityManagerInterface $entityManager, UserPasswordHasherInterface $passwordHasher, OperationLogger $operationLogger): JsonResponse
     {
-        if (!$this->isGranted('perm', 'users.create')) {
+        if (!$this->isGranted('perm', 'teachers.create')) {
             return new JsonResponse(['error' => 'Accès refusé'], 403);
         }
 
