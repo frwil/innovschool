@@ -34,11 +34,21 @@
         </div>
         <div class="col-md-6">
             <label class="form-label">Mot de passe (8 caractères min.)</label>
-            <input type="password" name="password" class="form-control" minlength="8" required>
+            <div class="input-group">
+                <input type="password" id="new-user-password" name="password" class="form-control" minlength="8" required>
+                <button type="button" class="btn btn-outline-secondary toggle-password" data-target="#new-user-password" title="Afficher/masquer le mot de passe">
+                    <i class="fa fa-eye"></i>
+                </button>
+            </div>
         </div>
         <div class="col-md-6">
             <label class="form-label">Confirmer le mot de passe</label>
-            <input type="password" name="password_confirm" class="form-control" minlength="8" required>
+            <div class="input-group">
+                <input type="password" id="new-user-password-confirm" name="password_confirm" class="form-control" minlength="8" required>
+                <button type="button" class="btn btn-outline-secondary toggle-password" data-target="#new-user-password-confirm" title="Afficher/masquer le mot de passe">
+                    <i class="fa fa-eye"></i>
+                </button>
+            </div>
         </div>
     </div>
 
@@ -144,6 +154,13 @@
         $('.perm-cat-toggle-new').on('change', function () {
             var cat = $(this).data('category');
             $('.new-perm-' + cat + ':not(:disabled)').prop('checked', this.checked);
+        });
+        // Afficher / masquer le mot de passe.
+        $('.toggle-password').on('click', function () {
+            var $input = $($(this).data('target'));
+            var show = $input.attr('type') === 'password';
+            $input.attr('type', show ? 'text' : 'password');
+            $(this).find('i').toggleClass('fa-eye fa-eye-slash');
         });
     });
 </script>
