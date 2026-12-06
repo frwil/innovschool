@@ -1298,30 +1298,35 @@ final class SchoolClassPeriodController extends AbstractController
         $subjectAssignment->setCoefficient($coefficient);
 
         // Si group et teacher sont des entités, il faut les rechercher par leur ID ou nom
-        if ($group) {
-            $subjectAssignment->setGroup($entityManager->getRepository(SubjectGroup::class)->find($group)); // adapte si c'est une entité
+        if ($request->request->has('group')) {
+            // Un groupe vide efface le groupe existant.
+            $subjectAssignment->setGroup($group ? $entityManager->getRepository(SubjectGroup::class)->find($group) : null);
         }
-        if ($teacher) {
+        if ($request->request->has('teacher')) {
+            // Un enseignant vide efface l'enseignant existant.
+            $teacherEntity = $teacher ? $entityManager->getRepository(User::class)->find($teacher) : null;
             if ($assignTeacherMethod === 'all_empty') {
                 $subjectAssignments = $entityManager->getRepository(\App\Entity\SchoolClassSubject::class)->findBy([
                     'teacher' => null,
                     'schoolClassPeriod' => $subjectAssignment->getSchoolClassPeriod()
                 ]);
                 foreach ($subjectAssignments as $assignment) {
-                    $assignment->setTeacher($entityManager->getRepository(User::class)->find($teacher)); // adapte si c'est une entité
+                    $assignment->setTeacher($teacherEntity);
                 }
             } elseif ($assignTeacherMethod === 'all') {
                 $subjectAssignments = $entityManager->getRepository(\App\Entity\SchoolClassSubject::class)->findBy([
                     'schoolClassPeriod' => $subjectAssignment->getSchoolClassPeriod()
                 ]);
                 foreach ($subjectAssignments as $assignment) {
-                    $assignment->setTeacher($entityManager->getRepository(User::class)->find($teacher)); // adapte si c'est une entité
+                    $assignment->setTeacher($teacherEntity);
                 }
             } else {
-                $subjectAssignment->setTeacher($entityManager->getRepository(User::class)->find($teacher)); // adapte si c'est une entité
+                $subjectAssignment->setTeacher($teacherEntity);
             }
         }
-        $subjectAssignment->setAwaitedSkills($skills);
+        if ($request->request->has('skills')) {
+            $subjectAssignment->setAwaitedSkills($skills);
+        }
 
         try {
             $entityManager->flush();

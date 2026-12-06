@@ -444,13 +444,39 @@ final class SchoolClassSubjectController extends AbstractController
                 ]);
             }
         } elseif (count($existingAffectations) > 0) {
+            // Les nouvelles affectations persistées doivent être enregistrées
+            // même si certaines existaient déjà (sinon elles sont perdues).
+            try {
+                $entityManager->flush();
+            } catch (\Exception $e) {
+                $operationLogger->log(
+                    'AFFECTATION DE MATIÈRES AUX CLASSES',
+                    'ERROR',
+                    'SchoolClassSubject',
+                    null,
+                    $e->getMessage(),
+                    [
+                        'subjects' => implode(', ', array_map(fn($s) => $s->getName(), $subjects)),
+                        'classes' => implode(', ', array_map(fn($c) => $c->getName(), $classes)),
+                        'school' => $this->currentSchool->getName(),
+                        'period' => $this->currentPeriod->getName()
+                    ]
+                );
+                if ($isAjax) {
+                    return $this->json([
+                        'status' => 'error',
+                        'message' => 'Erreur lors de l\'affectation : ' . $e->getMessage(),
+                        'redirect' => $this->generateUrl('app_study_show')
+                    ], 500);
+                }
+            }
             $message = 'Affectations déjà existantes :<br>' . implode('<br>', $existingAffectations);
             $this->addFlash('warning', $message);
 
             if ($isAjax) {
                 return $this->json([
                     'status' => 'warning',
-                    'message' => $message,
+                    'message' => $message . '<br>Les autres affectations ont été créées.',
                     'redirect' => $this->generateUrl('app_study_show')
                 ]);
             }
