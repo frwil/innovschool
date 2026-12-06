@@ -297,15 +297,18 @@ final class SchoolClassPeriodController extends AbstractController
             $sectionC[$classe->getId()] = count($schoolClassPeriodRepo->findBy(['school' => $this->currentSchool, 'period' => $period, 'classOccurence' => $classe->getClassOccurences()->toArray()]));
         }
 
-        if (in_array('ROLE_SUPER_ADMIN', $this->getUser()->getRoles())) {
+        $roles = $this->getUser()->getRoles();
+        if (in_array('ROLE_ADMIN', $roles, true) || in_array('ROLE_SUPER_ADMIN', $roles, true)) {
+            // Admin : toutes les sections.
             $sections = $sectionRepo->findAll();
         } else {
+            // Utilisateur restreint : sections de sa configuration de base ;
+            // sans configuration (ou liste vide), aucune restriction.
             $config = $this->getConnectedUser()->getBaseConfigurations()->toArray();
-            if (count($config) > 0) {
-                $sections = $sectionRepo->findBy(['id' => count($config[0]->getSectionList()) > 0 ? $config[0]->getSectionList() : array_map(fn($sl) => $sl->getId(), $sectionRepo->findAll())]);
-            } else {
-                $sections = [];
-            }
+            $sectionIds = (count($config) > 0 && count($config[0]->getSectionList()) > 0)
+                ? $config[0]->getSectionList()
+                : array_map(fn($sl) => $sl->getId(), $sectionRepo->findAll());
+            $sections = $sectionRepo->findBy(['id' => $sectionIds]);
         }
 
 
