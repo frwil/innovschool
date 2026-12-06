@@ -1056,11 +1056,15 @@ final class UserController extends AbstractController
     }
 
     #[Route('/user/save-configuration', name: 'app_user_save_configuration', methods: ['POST'])]
-    public function saveUserConfiguration(Request $request, EntityManagerInterface $entityManager, OperationLogger $operationLogger): JsonResponse
+    public function saveUserConfiguration(Request $request, EntityManagerInterface $entityManager, OperationLogger $operationLogger, SessionInterface $session): JsonResponse
     {
         if (!$this->isGranted('perm', 'users.edit')) {
             return new JsonResponse(['error' => 'Accès refusé'], 403);
         }
+
+        $this->session = $session;
+        $this->currentSchool = $entityManager->getRepository(School::class)->find($this->session->get('school_id'));
+        $this->currentPeriod = $entityManager->getRepository(SchoolPeriod::class)->find($this->session->get('period_id'));
 
         // Décoder le contenu JSON de la requête
         $data = json_decode($request->getContent(), true);
