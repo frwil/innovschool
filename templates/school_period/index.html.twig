@@ -55,7 +55,7 @@
     </twig:block>
     <twig:block name="form">
         {% if previous_period %}
-        <p class="text-muted">La nouvelle période sera automatiquement liée à la période précédente : <strong>{{ previous_period.name }}</strong>.</p>
+        <p class="text-muted">Choisissez l'<strong>année source</strong> puis indiquez si la période à créer est la <strong>suivante</strong> ou la <strong>précédente</strong> : le nom est calculé automatiquement (ex. source {{ previous_period.name }} : suivante → {{ previous_period.name }} + 1 an, précédente → {{ previous_period.name }} − 1 an).</p>
         {% else %}
         <p class="text-muted">Aucune période n'existe encore : cette première période ne sera liée à aucune précédente.</p>
         {% endif %}

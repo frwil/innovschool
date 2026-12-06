@@ -15,6 +15,7 @@ use App\Entity\School;
 use App\Service\OperationLogger;
 use App\Service\SchoolPeriodDeletionService;
 use Symfony\Component\Form\FormError;
+use Symfony\Component\Form\FormInterface;
 
 #[Route('/school-period')]
 final class SchoolPeriodController extends AbstractController
@@ -44,11 +45,7 @@ final class SchoolPeriodController extends AbstractController
         $schoolPeriod = new SchoolPeriod();
         $schoolPeriod->setName($schoolPeriodRepository->suggestNextName());
         $previousPeriod = $schoolPeriodRepository->findLatest();
-        $form = $this->createForm(SchoolPeriodType::class, $schoolPeriod, [
-            'action' => $this->generateUrl('app_school_period_new'),
-            // Le nom est imposé dès qu'une période existe (successeure directe) ; libre pour la toute première
-            'readonly_name' => null !== $previousPeriod,
-        ]);
+        $form = $this->buildCreationForm($schoolPeriod, $schoolPeriodRepository);
 
 
         return $this->render('school_period/index.html.twig', [
@@ -56,6 +53,30 @@ final class SchoolPeriodController extends AbstractController
             'form' => $form,
             'previous_period' => $previousPeriod,
             'latest' => $previousPeriod,
+        ]);
+    }
+
+    /**
+     * Formulaire de création commun (index + page dédiée) : le nom est calculé
+     * automatiquement à partir de l'année source et du sens (précédente/suivante).
+     */
+    private function buildCreationForm(SchoolPeriod $schoolPeriod, SchoolPeriodRepository $repository): FormInterface
+    {
+        $periods  = $repository->findBy([], ['name' => 'ASC']);
+        $latest   = $repository->findLatest();
+        $choices  = [];
+        foreach ($periods as $period) {
+            $choices[$period->getName()] = (string) $period->getId();
+        }
+
+        return $this->createForm(SchoolPeriodType::class, $schoolPeriod, [
+            'action' => $this->generateUrl('app_school_period_new'),
+            // Le nom est imposé dès qu'une période existe (calculé depuis source + sens) ;
+            // libre pour la toute première période.
+            'readonly_name' => null !== $latest,
+            'mode'          => 'create',
+            'has_periods'   => count($periods) > 0,
+            'period_choices'=> $choices,
         ]);
     }
 
@@ -70,21 +91,101 @@ final class SchoolPeriodController extends AbstractController
             $schoolPeriod->setName($schoolPeriodRepository->suggestNextName());
         }
         $previousPeriod = $schoolPeriodRepository->findLatest();
-        $form = $this->createForm(SchoolPeriodType::class, $schoolPeriod, [
-            // Le nom est imposé dès qu'une période existe (successeure directe) ; libre pour la toute première
-            'readonly_name' => null !== $previousPeriod,
-        ]);
+        $form = $this->buildCreationForm($schoolPeriod, $schoolPeriodRepository);
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
-            $expected = $schoolPeriodRepository->getExpectedNextName();
-            if ($expected !== null && $schoolPeriod->getName() !== $expected) {
-                $form->get('name')->addError(new FormError(sprintf(
-                    'La nouvelle période doit être « %s », successeure directe de la dernière période existante.',
-                    $expected
-                )));
+            $periods = $schoolPeriodRepository->findAll();
+            $latest  = $schoolPeriodRepository->findLatest();
+
+            if (count($periods) > 0) {
+                // Nom déterminé par l'année source et le sens (précédente / suivante).
+                $source    = $entityManager->getRepository(SchoolPeriod::class)->find((int) $form->get('source_period_id')->getData());
+                $direction = (string) $form->get('direction')->getData();
+
+                if (!$source) {
+                    $form->addError(new FormError('Année source introuvable.'));
+                } else {
+                    $start = $source->getStartYear();
+                    if ($start === null) {
+                        $form->get('source_period_id')->addError(new FormError('La période source doit porter un nom au format AAAA/AAAA.'));
+                    } else {
+                        $targetStart  = $direction === 'previous' ? $start - 1 : $start + 1;
+                        $expectedName = sprintf('%04d/%04d', $targetStart, $targetStart + 1);
+
+                        if ($direction === 'next' && $source->getId() !== $latest->getId()) {
+                            $form->get('direction')->addError(new FormError(sprintf(
+                                'La période suivante ne peut être créée qu\'à partir de la dernière période (%s).',
+                                $latest->getName()
+                            )));
+                        } elseif ($schoolPeriodRepository->findOneBy(['name' => $expectedName])) {
+                            $form->get('direction')->addError(new FormError(sprintf(
+                                'La période « %s » existe déjà.',
+                                $expectedName
+                            )));
+                        } else {
+                            $schoolPeriod->setName($expectedName);
+                            if ($direction === 'next') {
+                                $schoolPeriod->setPreviousPeriod($source);
+                            } else {
+                                // Insertion AVANT la source : la nouvelle période
+                                // reprend la précédente de la source, puis la source
+                                // pointe vers elle.
+                                $schoolPeriod->setPreviousPeriod($source->getPreviousPeriod());
+                            }
+                            $entityManager->persist($schoolPeriod);
+                            try {
+                                $entityManager->flush();
+                                if ($direction === 'previous') {
+                                    $source->setPreviousPeriod($schoolPeriod);
+                                    $entityManager->flush();
+                                }
+                                $this->addFlash('success', 'Période scolaire créée avec succès.');
+                                // Log the operation
+                                $operationLogger->log(
+                                    'CRÉATION DE PÉRIODE SCOLAIRE ' . $schoolPeriod->getName(),
+                                    'SUCCESS',
+                                    'SchoolPeriod',
+                                    $schoolPeriod->getId(),
+                                    null,
+                                    ['name' => $schoolPeriod->getName(), 'previous' => $schoolPeriod->getPreviousPeriod()?->getName(), 'school' => $this->currentSchool?->getName(), 'period' => $this->currentPeriod?->getName()]
+                                );
+
+                                // S'il y a des données à migrer depuis la période source,
+                                // déclencher le wizard de migration (création « suivante » uniquement).
+                                if ($direction === 'next' && $deletionService->hasMigrableData($source)) {
+                                    $this->addFlash('warning', sprintf(
+                                        'La période %s contient des données à migrer vers %s (élèves, classes, notes…). Lancez la migration ci-dessous.',
+                                        $source->getName(),
+                                        $schoolPeriod->getName()
+                                    ));
+
+                                    return $this->redirectToRoute('app_year_migration_index', [
+                                        'source' => $source->getId(),
+                                        'target' => $schoolPeriod->getId(),
+                                    ], Response::HTTP_SEE_OTHER);
+                                }
+
+                                return $this->redirectToRoute('app_school_period_index', [], Response::HTTP_SEE_OTHER);
+                            } catch (\Exception $e) {
+                                // Gérer l'erreur (journaliser, afficher un message, etc.)
+                                $this->addFlash('error', 'Une erreur est survenue lors de la création de la période scolaire : ' . $e->getMessage());
+                                // log l'erreur
+                                $operationLogger->log(
+                                    'ÉCHEC DE CRÉATION DE PÉRIODE SCOLAIRE',
+                                    'ERROR',
+                                    'SchoolPeriod',
+                                    null,
+                                    $e->getMessage(),
+                                    ['name' => $schoolPeriod->getName(), 'school' => $this->currentSchool?->getName(), 'period' => $this->currentPeriod?->getName()]
+                                );
+                            }
+                        }
+                    }
+                }
             } else {
-                $schoolPeriod->setPreviousPeriod($schoolPeriodRepository->findLatest());
+                // Toute première période : nom libre (validé par l'entité).
+                $schoolPeriod->setPreviousPeriod($latest);
                 $entityManager->persist($schoolPeriod);
                 try {
                     $entityManager->flush();
@@ -98,22 +199,6 @@ final class SchoolPeriodController extends AbstractController
                         null,
                         ['name' => $schoolPeriod->getName(), 'previous' => $schoolPeriod->getPreviousPeriod()?->getName(), 'school' => $this->currentSchool?->getName(), 'period' => $this->currentPeriod?->getName()]
                     );
-
-                    // S'il y a des données à migrer depuis la période précédente,
-                    // déclencher le wizard de migration avec source/cible présélectionnées.
-                    $previous = $schoolPeriod->getPreviousPeriod();
-                    if ($previous !== null && $deletionService->hasMigrableData($previous)) {
-                        $this->addFlash('warning', sprintf(
-                            'La période %s contient des données à migrer vers %s (élèves, classes, notes…). Lancez la migration ci-dessous.',
-                            $previous->getName(),
-                            $schoolPeriod->getName()
-                        ));
-
-                        return $this->redirectToRoute('app_year_migration_index', [
-                            'source' => $previous->getId(),
-                            'target' => $schoolPeriod->getId(),
-                        ], Response::HTTP_SEE_OTHER);
-                    }
 
                     return $this->redirectToRoute('app_school_period_index', [], Response::HTTP_SEE_OTHER);
                 } catch (\Exception $e) {

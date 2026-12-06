@@ -1,12 +1,24 @@
 {{ form_start(form, {'attr': {'class': 'new-added-form', 'id': form.vars.id}}) }}
 {{ form_errors(form) }}
 <div class="row">
+    {% if form.source_period_id is defined and form.direction is defined %}
+    <div class="col-12-xxxl col-xl-4 col-sm-6 col-12 form-group">
+        {{ form_label(form.source_period_id) }}
+        {{ form_widget(form.source_period_id) }}
+        {{ form_errors(form.source_period_id) }}
+    </div>
+    <div class="col-12-xxxl col-xl-4 col-sm-6 col-12 form-group">
+        {{ form_label(form.direction) }}
+        {{ form_widget(form.direction) }}
+        {{ form_errors(form.direction) }}
+    </div>
+    {% endif %}
     <div class="col-12-xxxl col-xl-4 col-sm-6 col-12 form-group">
         {{ form_label(form.name) }}
         {{ form_widget(form.name) }}
         {{ form_errors(form.name) }}
         {% if form.name.vars.attr.readonly|default(false) %}
-        <small class="form-text text-muted">Le nom est déterminé automatiquement : seule la successeure directe de la dernière période est acceptée.</small>
+        <small class="form-text text-muted">Le nom est déterminé automatiquement à partir de l'année source et du sens choisi (précédente ou suivante).</small>
         {% elseif form.name.vars.disabled %}
         <small class="form-text text-muted">Le nom de la période est verrouillé après création.</small>
         {% endif %}
@@ -70,5 +82,36 @@
             enableButton();
         }
     });
+
+    // Nommage automatique : année source + sens → nom affiché (le serveur
+    // recalcule et valide de son côté).
+    var sourceSelect = form.querySelector('select[name$="[source_period_id]"]');
+    var directionSelect = form.querySelector('select[name$="[direction]"]');
+    var nameInput = form.querySelector('input[name$="[name]"]');
+    if (sourceSelect && directionSelect && nameInput) {
+        function computeName() {
+            var label = sourceSelect.options[sourceSelect.selectedIndex]
+                ? sourceSelect.options[sourceSelect.selectedIndex].textContent.trim()
+                : '';
+            var match = label.match(/^(\d{4})\/(\d{4})$/);
+            if (!match || !directionSelect.value) {
+                return null;
+            }
+            var start = parseInt(match[1], 10);
+            var target = directionSelect.value === 'previous' ? start - 1 : start + 1;
+            return target + '/' + (target + 1);
+        }
+
+        function refreshName() {
+            var computed = computeName();
+            if (computed !== null) {
+                nameInput.value = computed;
+            }
+        }
+
+        sourceSelect.addEventListener('change', refreshName);
+        directionSelect.addEventListener('change', refreshName);
+        refreshName();
+    }
 })();
 </script>

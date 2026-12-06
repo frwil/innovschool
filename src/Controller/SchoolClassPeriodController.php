@@ -261,16 +261,21 @@ final class SchoolClassPeriodController extends AbstractController
         }
 
         $schoolClassPeriod = new SchoolClassPeriod();
-        if (!in_array('ROLE_ADMIN', $this->getUser()->getRoles()) && !in_array('ROLE_SUPER_ADMIN', $this->getUser()->getRoles())) {
-            $sectionIds = $entityManager->getRepository(UserBaseConfiguration::class)
-                ->findOneBy(['user' => $this->getUser()])
-                ->map(fn(UserBaseConfiguration $ubc) => count($ubc->getSectionList()) > 0 ? $ubc->getSectionList() : array_map(fn($sl) => $sl->getId(), $entityManager->getRepository(StudyLevel::class)->findAll()))
-                ->flatten()
-                ->toArray();
+        $roles = $this->getUser()->getRoles();
+        $sectionRepo = $entityManager->getRepository(StudyLevel::class);
+        if (in_array('ROLE_ADMIN', $roles, true) || in_array('ROLE_SUPER_ADMIN', $roles, true)) {
+            // Admin : toutes les sections.
+            $sections = $sectionRepo->findAll();
         } else {
-            $sectionIds = $entityManager->getRepository(StudyLevel::class)->findAll();
+            // Utilisateur restreint : sections de sa configuration de base ;
+            // sans configuration (ou vide), aucune restriction.
+            $ubc = $entityManager->getRepository(UserBaseConfiguration::class)
+                ->findOneBy(['user' => $this->getUser()]);
+            $sectionIds = ($ubc !== null && count($ubc->getSectionList()) > 0)
+                ? $ubc->getSectionList()
+                : array_map(fn(StudyLevel $sl) => $sl->getId(), $sectionRepo->findAll());
+            $sections = $sectionRepo->findBy(['id' => $sectionIds]);
         }
-        $sections = $entityManager->getRepository(StudyLevel::class)->findBy(['id' => $sectionIds]);
         return $this->render('school_class/new.html.twig', [
             'school_class' => $schoolClassPeriod,
             'sections' => $sections,
