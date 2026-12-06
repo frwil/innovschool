@@ -537,7 +537,10 @@ final class SchoolClassPeriodController extends AbstractController
         $this->currentPeriod = $this->entityManager->getRepository(SchoolPeriod::class)->find($this->session->get('period_id'));
         if ($request->isMethod('POST')) {
             $name = $request->request->get('name');
-            $classMaster = $entityManager->getRepository(User::class)->find($request->request->get('classMaster'));
+            // classMaster est optionnel : find(null) lèverait MissingIdentifierField.
+            $classMaster = $request->request->get('classMaster')
+                ? $entityManager->getRepository(User::class)->find($request->request->get('classMaster'))
+                : null;
             $classOccurenceExist = $entityManager->getRepository(ClassOccurence::class)->findOneBy(['name' => $name]);
             if ($classOccurenceExist) {
                 $class->setClassOccurence($classOccurenceExist);
