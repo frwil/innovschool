@@ -1,0 +1,81 @@
+{% extends 'base.up.html.twig' %}
+
+{% block title %}Niveaux d'études
+{% endblock %}
+
+{% block body %}
+<div class="three">
+	<h1>Niveaux d'études</h1>
+</div>
+
+{% for label, messages in app.flashes %}
+	{% for message in messages %}
+		<div class="alert alert-{{ label }} alert-dismissible fade show" role="alert">
+			{{ message }}
+			<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Fermer"></button>
+		</div>
+	{% endfor %}
+{% endfor %}
+
+<div class="row">
+	<div class="col-md-8">
+		<table class="table table-striped responsive" id="study-level-table">
+			<thead>
+				<tr>
+					<th>#</th>
+					<th>Nom</th>
+					<th>Description</th>
+					<th>Nb classes</th>
+					<th>Actions</th>
+				</tr>
+			</thead>
+			<tbody>
+				{% for level in studyLevels %}
+				<tr>
+					<td>{{ level.id }}</td>
+					<td>{{ level.name }}</td>
+					<td>{{ level.description }}</td>
+					<td>{{ level.classes|length }}</td>
+					<td>
+						{% if is_granted('perm', 'study_levels.edit') %}
+						<a href="{{ path('app_study_level_edit', {'id': level.id}) }}" class="btn btn-sm btn-secondary" title="Modifier">
+							<i class="fas fa-pencil-alt"></i>
+						</a>
+						{% endif %}
+						{% if is_granted('perm', 'study_levels.delete') %}
+						<form method="post" action="{{ path('app_study_level_delete', {'id': level.id}) }}" class="d-inline" onsubmit="return confirm('Supprimer ce niveau d\'études ?');">
+							<input type="hidden" name="_token" value="{{ csrf_token('study_level_delete_' ~ level.id) }}">
+							<button type="submit" class="btn btn-sm btn-danger" title="Supprimer">
+								<i class="fas fa-trash"></i>
+							</button>
+						</form>
+						{% endif %}
+					</td>
+				</tr>
+				{% else %}
+				<tr><td colspan="5" class="text-muted">Aucun niveau d'études.</td></tr>
+				{% endfor %}
+			</tbody>
+		</table>
+	</div>
+	<div class="col-md-4">
+		{% if is_granted('perm', 'study_levels.create') %}
+		<div class="three">
+			<h1>Ajouter un niveau d'études</h1>
+		</div>
+		<form method="post" action="{{ path('app_study_level_new') }}">
+			<div class="mb-3">
+				<label for="name" class="form-label">Nom</label>
+				<input type="text" id="name" name="name" class="form-control" required>
+			</div>
+			<div class="mb-3">
+				<label for="description" class="form-label">Description (optionnelle)</label>
+				<input type="text" id="description" name="description" class="form-control">
+			</div>
+			<input type="hidden" name="_token" value="{{ csrf_token('study_level_new') }}">
+			<button type="submit" class="btn btn-success">Ajouter</button>
+		</form>
+		{% endif %}
+	</div>
+</div>
+{% endblock %}

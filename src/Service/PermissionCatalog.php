@@ -60,6 +60,12 @@ final class PermissionCatalog
             'classes.import' => 'Importer des classes',
             'classes.assign_subjects' => 'Gérer les affectations matières/classes',
         ],
+        'study_levels' => [
+            'study_levels.view' => 'Voir les niveaux d\'études',
+            'study_levels.create' => 'Créer des niveaux d\'études',
+            'study_levels.edit' => 'Modifier des niveaux d\'études',
+            'study_levels.delete' => 'Supprimer des niveaux d\'études',
+        ],
         'subjects' => [
             'subjects.view' => 'Voir les matières',
             'subjects.create' => 'Créer des matières',
@@ -150,6 +156,7 @@ final class PermissionCatalog
         'schools' => 'Établissements',
         'periods' => 'Périodes scolaires',
         'classes' => 'Classes',
+        'study_levels' => 'Niveaux d\'études',
         'subjects' => 'Matières',
         'evaluations' => 'Évaluations',
         'presence' => 'Présences',

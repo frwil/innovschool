@@ -8,8 +8,13 @@
 		<div class="col-md-8">
 			<div class="three">
 				<h1>Liste des classes</h1>
-				<!-- Dropdown Import -->
 				<div class="btn-group mb-3">
+					{% if is_granted('perm', 'study_levels.view') %}
+					<a class="btn btn-dark" href="{{ path('app_study_level_index') }}" title="Niveaux d'études">
+						<i class="fas fa-layer-group"></i> Niveaux d'études
+					</a>
+					{% endif %}
+					<!-- Dropdown Import -->
 					<button type="button" class="btn btn-success dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">
 						Importer des classes
 					</button>
