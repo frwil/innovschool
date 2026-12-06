@@ -128,12 +128,19 @@ final class StudyLevelController extends AbstractController
             return $this->redirectToRoute('app_study_level_index');
         }
 
-        if (count($level->getClasses()) > 0) {
+        $classCount = count($level->getClasses());
+        $isSuperAdmin = in_array('ROLE_SUPER_ADMIN', $this->getUser()->getRoles(), true);
+        $force = (bool) $request->request->get('force');
+
+        if ($classCount > 0 && !($isSuperAdmin && $force)) {
             $this->addFlash('danger', sprintf(
-                'Impossible de supprimer « %s » : %d classe(s) y sont rattachée(s). Déplacez ou supprimez d\'abord ces classes.',
+                'Impossible de supprimer « %s » : %d classe(s) y sont rattachée(s).',
                 $level->getName(),
-                count($level->getClasses())
+                $classCount
             ));
+            if ($isSuperAdmin) {
+                $this->addFlash('info', 'Vous pouvez forcer la suppression (elle supprimera aussi les classes rattachées).');
+            }
             return $this->redirectToRoute('app_study_level_index');
         }
 
@@ -146,7 +153,14 @@ final class StudyLevelController extends AbstractController
             return $this->redirectToRoute('app_study_level_index');
         }
 
-        $operationLogger->log('SUPPRESSION NIVEAU D\'ÉTUDES ' . $name, 'SUCCESS', 'StudyLevel', null, null, ['name' => $name]);
+        $operationLogger->log(
+            'SUPPRESSION NIVEAU D\'ÉTUDES ' . $name . ($force ? ' (FORCÉE)' : ''),
+            'SUCCESS',
+            'StudyLevel',
+            null,
+            null,
+            ['name' => $name, 'classes' => $classCount, 'force' => $force]
+        );
         $this->addFlash('success', sprintf('Niveau d\'études « %s » supprimé.', $name));
 
         return $this->redirectToRoute('app_study_level_index');

@@ -43,8 +43,14 @@
 						</a>
 						{% endif %}
 						{% if is_granted('perm', 'study_levels.delete') %}
-						<form method="post" action="{{ path('app_study_level_delete', {'id': level.id}) }}" class="d-inline" onsubmit="return confirm('Supprimer ce niveau d\'études ?');">
+						<form method="post" action="{{ path('app_study_level_delete', {'id': level.id}) }}" class="d-inline"
+							onsubmit="var f=this.force; return confirm(f && f.checked ? 'Forcer la suppression du niveau ET de ses {{ level.classes|length }} classe(s) ?' : 'Supprimer ce niveau d\'études ?');">
 							<input type="hidden" name="_token" value="{{ csrf_token('study_level_delete_' ~ level.id) }}">
+							{% if is_granted('ROLE_SUPER_ADMIN') and level.classes|length > 0 %}
+							<label class="d-inline small me-1" title="Supprimera aussi les classes rattachées">
+								<input type="checkbox" name="force" value="1"> Forcer
+							</label>
+							{% endif %}
 							<button type="submit" class="btn btn-sm btn-danger" title="Supprimer">
 								<i class="fas fa-trash"></i>
 							</button>
