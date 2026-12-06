@@ -55,6 +55,8 @@
 # Dumps SQL locaux (données élèves : à ne jamais versionner)
 data/*.sql
 data/data_splited/
+# Sources brutes du chantier IBC (données élèves personnelles : jamais versionnées)
+docs/datas/
 ###< custom ###
 # Fichiers d'environnement propres à chaque machine (jamais versionnés :
 # le mot de passe MySQL de la machine vit dans .env/.env.prod — un pull
