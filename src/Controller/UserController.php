@@ -210,12 +210,22 @@ final class UserController extends AbstractController
             }
         }
 
-        $regNumber = $this->currentSchool->getAcronym() . 'E' . rand(1000, 9999);
-        $checkRegNumber = $entityManager->getRepository(User::class)->findOneBy(['registrationNumber' => $regNumber]);
-        // Si le numéro d'enregistrement existe déjà, on en génère un nouveau
-        while ($checkRegNumber) {
+        $regNumber = trim((string) $request->request->get('registrationNumber'));
+        if ($regNumber !== '') {
+            // Matricule fourni : contrôle d'unicité.
+            $checkRegNumber = $entityManager->getRepository(User::class)->findOneBy(['registrationNumber' => $regNumber]);
+            if ($checkRegNumber) {
+                return $this->json(['status' => 'error', 'message' => 'Ce matricule est déjà utilisé.'], 409);
+            }
+        } else {
+            // Sinon génération automatique
             $regNumber = $this->currentSchool->getAcronym() . 'E' . rand(1000, 9999);
             $checkRegNumber = $entityManager->getRepository(User::class)->findOneBy(['registrationNumber' => $regNumber]);
+            // Si le numéro d'enregistrement existe déjà, on en génère un nouveau
+            while ($checkRegNumber) {
+                $regNumber = $this->currentSchool->getAcronym() . 'E' . rand(1000, 9999);
+                $checkRegNumber = $entityManager->getRepository(User::class)->findOneBy(['registrationNumber' => $regNumber]);
+            }
         }
         if (!$tutorId) {
             // Si aucun tuteur n'est sélectionné, on crée un nouvel utilisateur pour le parent
@@ -246,7 +256,7 @@ final class UserController extends AbstractController
             // Use a default password directly if Utils::getDefaultPassword() is not available
             $tutor->setPassword($this->userPasswordHasher->hashPassword($tutor, '000000'));
             $tutor->setUsername($tutorEmail);
-            $tutor->setGender(\App\Contract\GenderEnum::from($tutorGender));
+            $tutor->setGender(\App\Contract\GenderEnum::fromAny($tutorGender));
             $entityManager->persist($tutor);
         }
 
@@ -287,7 +297,7 @@ final class UserController extends AbstractController
             'tutorId' => $tutorId,
             'parentType' => $parentType,
         ]));
-        $user->setGender(\App\Contract\GenderEnum::from($gender));
+        $user->setGender(\App\Contract\GenderEnum::fromAny($gender));
         // Si un tuteur est sélectionné, on le lie à l'élève
         if ($tutorId) {
             $tutor = $entityManager->getRepository(User::class)->find($tutorId);
@@ -851,7 +861,7 @@ final class UserController extends AbstractController
             $user->setPhone($data['phone'] ?? $user->getPhone());
             $user->setAddress($data['address'] ?? $user->getAddress());
             $user->setUserName(strtolower($data['email']) ?? $user->getUsername());
-            $user->setGender(\App\Contract\GenderEnum::from($data['gender'] ?? $user->getGender()->value));
+            $user->setGender(\App\Contract\GenderEnum::fromAny($data['gender'] ?? $user->getGender()->value));
             $user->setDateOfBirth((isset($data['birthDate']) ? new \DateTime($data['birthDate']) ?? $user->getDateOfBirth() : null));
             $user->setPlaceOfBirth($data['birthPlace'] ?? $user->getPlaceOfBirth());
             $user->setRepeated($data['isRepeating'] ?? $user->isRepeated());
@@ -864,11 +874,11 @@ final class UserController extends AbstractController
                         ->setSchool($this->currentSchool)
                         ->setResetPassword(true)
                         ->setInfos(json_encode(['type' => $data['parentType'] ?? '']))
-                        ->setGender(\App\Contract\GenderEnum::from($data['parentGender'] ?? 'unknown'))
+                        ->setGender(\App\Contract\GenderEnum::fromAny($data['parentGender'] ?? 'unknown'))
                         ->setNationalRegistrationNumber($data['parentNationalRegistrationNumber'] ?? null)
                 ) : null);
                 $user->getTutor()->setFullName(strtoupper($data['parentName']) ?? $user->getTutor()->getFullName());
-                $user->getTutor()->setGender(\App\Contract\GenderEnum::from($data['parentGender'] ?? $user->getTutor()->getGender()->value));
+                $user->getTutor()->setGender(\App\Contract\GenderEnum::fromAny($data['parentGender'] ?? $user->getTutor()->getGender()->value));
                 $user->getTutor()->setInfos(json_encode([
                     'type' => $data['parentType'] ?? null,
                 ]));
@@ -1337,7 +1347,7 @@ final class UserController extends AbstractController
         $user->setPhone($phone);
         $user->setRoles(['ROLE_TEACHER']);
         $user->setSchool($this->currentSchool);
-        $user->setGender(\App\Contract\GenderEnum::from($gender));
+        $user->setGender(\App\Contract\GenderEnum::fromAny($gender));
         $user->setRegistrationNumber($regNumber);
         $user->setPassword($passwordHasher->hashPassword($user, '222222')); // Mot de passe temporaire
 
@@ -1623,7 +1633,7 @@ final class UserController extends AbstractController
                 $user->setSchool($this->currentSchool);
                 $user->setPassword($this->userPasswordHasher->hashPassword($user, '111111'));
                 $user->setResetPassword(true); // Force le changement de mot de passe à la première connexion
-                $user->setGender(\App\Contract\GenderEnum::from($gender ?? 'unknown'));
+                $user->setGender(\App\Contract\GenderEnum::fromAny($gender ?? 'unknown'));
                 $user->setRegistrationNumber($regNumber);
                 $user->setDateOfBirth(new \DateTime($dateOfBirth)); // Date de naissance, si disponible
                 $user->setPlaceOfBirth($placeOfBirth); // Lieu de naissance, si disponible
@@ -1642,7 +1652,7 @@ final class UserController extends AbstractController
                         ->setSchool($this->currentSchool)
                         ->setResetPassword(true)
                         ->setInfos(json_encode(['type' => 'parent']))
-                        ->setGender(\App\Contract\GenderEnum::from('male'))
+                        ->setGender(\App\Contract\GenderEnum::fromAny('male'))
                 );
                 $entityManager->persist($user);
 
@@ -2312,7 +2322,7 @@ final class UserController extends AbstractController
         $student = new User();
         $student->setDateOfBirth($data->get('dateOfBirth') ? new \DateTime($data->get('dateOfBirth')) : null);
         $student->setPlaceOfBirth($data->get('placeOfBirth'));
-        $student->setGender(GenderEnum::from($data->get('gender')));
+        $student->setGender(GenderEnum::fromAny($data->get('gender')));
         $student->setNationalRegistrationNumber($data->get('nationalRegistrationNumber') ?? null);
         // Génération du registrationNumber unique
         $acronym = $this->currentSchool->getAcronym();
@@ -2374,7 +2384,7 @@ final class UserController extends AbstractController
                 $tutor = new User();
                 $tutor->setFullName($tutorName);
                 $tutor->setPhone($tutorPhone);
-                $tutor->setGender(GenderEnum::from($tutorGender));
+                $tutor->setGender(GenderEnum::fromAny($tutorGender));
                 $tutor->setRoles(['ROLE_TUTOR']);
                 $tutor->setSchool($this->currentSchool);
                 $tutor->setEnabled(true);
