@@ -34,10 +34,10 @@
 			</div>
 			<div class="row">
 				<div class="col-md-6 mb-3">
-					<label for="frame_id" class="form-label">Trimestre</label>
+					<label for="frame_id" class="form-label">Période</label>
 					<select id="frame_id" name="frame_id" class="form-control select2"
 						data-selected="{{ time.evaluationFrame ? time.evaluationFrame.id : '' }}" required>
-						<option value="">Sélectionner un trimestre</option>
+						<option value="">Sélectionner une période</option>
 						{% for frame in frames %}
 						<option value="{{ frame.id }}" {% if time.evaluationFrame and time.evaluationFrame.id == frame.id %}selected{% endif %}>{{ frame.name }}</option>
 						{% endfor %}

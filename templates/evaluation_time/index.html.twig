@@ -17,6 +17,56 @@
 	{% endfor %}
 {% endfor %}
 
+{# ── Périodes d'évaluation ───────────────────────────────────────────── #}
+<div class="card mb-4" id="frames">
+	<div class="card-header"><strong>Périodes d'évaluation</strong></div>
+	<div class="card-body">
+		<table class="table table-striped" id="frames-table">
+			<thead>
+				<tr><th>#</th><th>Nom</th><th>Nb sous-périodes</th><th>Actions</th></tr>
+			</thead>
+			<tbody>
+				{% for frame in frames %}
+				<tr>
+					<td>{{ frame.id }}</td>
+					<td>{{ frame.name }}</td>
+					<td>{{ frame.evaluationTimes|length }}</td>
+					<td>
+						{% if is_granted('perm', 'evaluation_times.edit') %}
+						<a href="{{ path('app_evaluation_frame_edit', {'id': frame.id}) }}" class="btn btn-sm btn-secondary" title="Modifier">
+							<i class="fas fa-pencil-alt"></i>
+						</a>
+						{% endif %}
+						{% if is_granted('perm', 'evaluation_times.delete') %}
+						<form method="post" action="{{ path('app_evaluation_frame_delete', {'id': frame.id}) }}" class="d-inline"
+							onsubmit="return confirm('Supprimer cette période d\'évaluation ?');">
+							<input type="hidden" name="_token" value="{{ csrf_token('evaluation_frame_delete_' ~ frame.id) }}">
+							<button type="submit" class="btn btn-sm btn-danger" title="Supprimer">
+								<i class="fas fa-trash"></i>
+							</button>
+						</form>
+						{% endif %}
+					</td>
+				</tr>
+				{% else %}
+				<tr><td colspan="4" class="text-muted">Aucune période d'évaluation.</td></tr>
+				{% endfor %}
+			</tbody>
+		</table>
+		{% if is_granted('perm', 'evaluation_times.create') %}
+		<form method="post" action="{{ path('app_evaluation_frame_new') }}" class="row g-2">
+			<div class="col-md-6">
+				<input type="text" name="name" class="form-control" placeholder="Nom de la période (ex. Premier trimestre)" required>
+			</div>
+			<div class="col-md-2">
+				<input type="hidden" name="_token" value="{{ csrf_token('evaluation_frame_new') }}">
+				<button type="submit" class="btn btn-success w-100">Ajouter la période</button>
+			</div>
+		</form>
+		{% endif %}
+	</div>
+</div>
+
 {# ── Types de périodicité ────────────────────────────────────────────── #}
 <div class="card mb-4" id="time-types">
 	<div class="card-header"><strong>Types de périodicité</strong></div>
@@ -68,7 +118,7 @@
 	<div class="card-body">
 		<table class="table table-striped" id="times-table">
 			<thead>
-				<tr><th>#</th><th>Nom</th><th>Abrév.</th><th>Trimestre</th><th>Périodicité</th><th>Actions</th></tr>
+				<tr><th>#</th><th>Nom</th><th>Abrév.</th><th>Période</th><th>Périodicité</th><th>Actions</th></tr>
 			</thead>
 			<tbody>
 				{% for time in times %}
@@ -110,7 +160,7 @@
 			</div>
 			<div class="col-md-2">
 				<select name="frame_id" class="form-control select2" required>
-					<option value="">Trimestre…</option>
+					<option value="">Période…</option>
 					{% for frame in frames %}
 					<option value="{{ frame.id }}">{{ frame.name }}</option>
 					{% endfor %}
@@ -143,6 +193,13 @@
 					return;
 				}
 				var lang = { url: "{{ asset('i18n/fr-FR.json') }}" };
+				jQuery('#frames-table').DataTable({
+					language: lang,
+					paging: false,
+					searching: true,
+					ordering: true,
+					columnDefs: [{ orderable: false, targets: 3 }]
+				});
 				jQuery('#time-types-table').DataTable({
 					language: lang,
 					paging: false,

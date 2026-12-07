@@ -36,6 +36,125 @@ final class EvaluationTimeController extends AbstractController
         ]);
     }
 
+    #[Route('/frame/new', name: 'app_evaluation_frame_new', methods: ['POST'])]
+    public function newFrame(Request $request, EntityManagerInterface $entityManager, SluggerInterface $slugger, OperationLogger $operationLogger): Response
+    {
+        $this->denyAccessUnlessGranted('perm', 'evaluation_times.create');
+
+        if (!$this->isCsrfTokenValid('evaluation_frame_new', (string) $request->request->get('_token'))) {
+            $this->addFlash('danger', 'Session expirée : rechargez la page et réessayez.');
+            return $this->redirectToRoute('app_evaluation_time_index');
+        }
+
+        $name = trim((string) $request->request->get('name'));
+        if ($name === '') {
+            $this->addFlash('danger', 'Le nom de la période est obligatoire.');
+            return $this->redirectToRoute('app_evaluation_time_index');
+        }
+
+        $repo = $entityManager->getRepository(SchoolEvaluationFrame::class);
+        $slug = $slugger->slug($name)->lower()->toString();
+        if ($repo->findOneBy(['name' => $name]) || $repo->findOneBy(['slug' => $slug])) {
+            $this->addFlash('danger', sprintf('La période « %s » existe déjà.', $name));
+            return $this->redirectToRoute('app_evaluation_time_index');
+        }
+
+        $frame = (new SchoolEvaluationFrame())->setName($name)->setSlug($slug);
+        $entityManager->persist($frame);
+        try {
+            $entityManager->flush();
+        } catch (\Exception $e) {
+            $this->addFlash('danger', 'Erreur lors de la création de la période : ' . $e->getMessage());
+            return $this->redirectToRoute('app_evaluation_time_index');
+        }
+
+        $operationLogger->log('CRÉATION PÉRIODE D\'ÉVALUATION ' . $name, 'SUCCESS', 'SchoolEvaluationFrame', $frame->getId(), null, ['name' => $name]);
+        $this->addFlash('success', sprintf('Période « %s » créée.', $name));
+
+        return $this->redirectToRoute('app_evaluation_time_index', ['_fragment' => 'frames']);
+    }
+
+    #[Route('/frame/{id}/edit', name: 'app_evaluation_frame_edit', methods: ['GET', 'POST'])]
+    public function editFrame(SchoolEvaluationFrame $frame, Request $request, EntityManagerInterface $entityManager, SluggerInterface $slugger, OperationLogger $operationLogger): Response
+    {
+        $this->denyAccessUnlessGranted('perm', 'evaluation_times.edit');
+
+        if ($request->isMethod('POST')) {
+            if (!$this->isCsrfTokenValid('evaluation_frame_edit_' . $frame->getId(), (string) $request->request->get('_token'))) {
+                $this->addFlash('danger', 'Session expirée : rechargez la page et réessayez.');
+                return $this->redirectToRoute('app_evaluation_frame_edit', ['id' => $frame->getId()]);
+            }
+
+            $name = trim((string) $request->request->get('name'));
+            if ($name === '') {
+                $this->addFlash('danger', 'Le nom de la période est obligatoire.');
+                return $this->redirectToRoute('app_evaluation_frame_edit', ['id' => $frame->getId()]);
+            }
+
+            $repo = $entityManager->getRepository(SchoolEvaluationFrame::class);
+            $slug = $slugger->slug($name)->lower()->toString();
+            $sameName = $repo->findOneBy(['name' => $name]);
+            $sameSlug = $repo->findOneBy(['slug' => $slug]);
+            if (($sameName && $sameName->getId() !== $frame->getId())
+                || ($sameSlug && $sameSlug->getId() !== $frame->getId())) {
+                $this->addFlash('danger', sprintf('Une autre période porte déjà le nom « %s ».', $name));
+                return $this->redirectToRoute('app_evaluation_frame_edit', ['id' => $frame->getId()]);
+            }
+
+            $frame->setName($name);
+            $frame->setSlug($slug);
+            try {
+                $entityManager->flush();
+            } catch (\Exception $e) {
+                $this->addFlash('danger', 'Erreur lors de la modification : ' . $e->getMessage());
+                return $this->redirectToRoute('app_evaluation_frame_edit', ['id' => $frame->getId()]);
+            }
+
+            $operationLogger->log('MODIFICATION PÉRIODE D\'ÉVALUATION ' . $name, 'SUCCESS', 'SchoolEvaluationFrame', $frame->getId(), null, ['name' => $name]);
+            $this->addFlash('success', 'Période modifiée.');
+            return $this->redirectToRoute('app_evaluation_time_index', ['_fragment' => 'frames']);
+        }
+
+        return $this->render('evaluation_time/frame_edit.html.twig', [
+            'frame' => $frame,
+        ]);
+    }
+
+    #[Route('/frame/{id}/delete', name: 'app_evaluation_frame_delete', methods: ['POST'])]
+    public function deleteFrame(SchoolEvaluationFrame $frame, Request $request, EntityManagerInterface $entityManager, OperationLogger $operationLogger): Response
+    {
+        $this->denyAccessUnlessGranted('perm', 'evaluation_times.delete');
+
+        if (!$this->isCsrfTokenValid('evaluation_frame_delete_' . $frame->getId(), (string) $request->request->get('_token'))) {
+            $this->addFlash('danger', 'Session expirée : rechargez la page et réessayez.');
+            return $this->redirectToRoute('app_evaluation_time_index');
+        }
+
+        $linked = count($frame->getEvaluationTimes()) + count($frame->getSchoolEvaluations());
+        if ($linked > 0) {
+            $this->addFlash('danger', sprintf(
+                'Impossible de supprimer « %s » : %d donnée(s) y sont rattachée(s) (sous-périodes, évaluations…).',
+                $frame->getName(),
+                $linked
+            ));
+            return $this->redirectToRoute('app_evaluation_time_index');
+        }
+
+        $name = $frame->getName();
+        try {
+            $entityManager->remove($frame);
+            $entityManager->flush();
+        } catch (\Exception $e) {
+            $this->addFlash('danger', 'Erreur lors de la suppression : ' . $e->getMessage());
+            return $this->redirectToRoute('app_evaluation_time_index');
+        }
+
+        $operationLogger->log('SUPPRESSION PÉRIODE D\'ÉVALUATION ' . $name, 'SUCCESS', 'SchoolEvaluationFrame', null, null, ['name' => $name]);
+        $this->addFlash('success', sprintf('Période « %s » supprimée.', $name));
+
+        return $this->redirectToRoute('app_evaluation_time_index');
+    }
+
     #[Route('/type/new', name: 'app_evaluation_time_type_new', methods: ['POST'])]
     public function newType(Request $request, EntityManagerInterface $entityManager, OperationLogger $operationLogger): Response
     {
@@ -129,14 +248,14 @@ final class EvaluationTimeController extends AbstractController
         $frame = $entityManager->getRepository(SchoolEvaluationFrame::class)->find((int) $request->request->get('frame_id'));
         $type  = $entityManager->getRepository(SchoolEvaluationTimeType::class)->find((int) $request->request->get('type_id'));
         if (!$frame || !$type) {
-            $this->addFlash('danger', 'Trimestre et périodicité sont obligatoires.');
+            $this->addFlash('danger', 'Période et périodicité sont obligatoires.');
             return $this->redirectToRoute('app_evaluation_time_index');
         }
 
         if ($entityManager->getRepository(SchoolEvaluationTime::class)->findOneBy([
             'name' => $name, 'evaluationFrame' => $frame, 'type' => $type,
         ])) {
-            $this->addFlash('danger', sprintf('La sous-période « %s » existe déjà pour ce trimestre et cette périodicité.', $name));
+            $this->addFlash('danger', sprintf('La sous-période « %s » existe déjà pour cette période et cette périodicité.', $name));
             return $this->redirectToRoute('app_evaluation_time_index');
         }
 
@@ -191,7 +310,7 @@ final class EvaluationTimeController extends AbstractController
             $frame = $entityManager->getRepository(SchoolEvaluationFrame::class)->find((int) $request->request->get('frame_id'));
             $type  = $entityManager->getRepository(SchoolEvaluationTimeType::class)->find((int) $request->request->get('type_id'));
             if (!$frame || !$type) {
-                $this->addFlash('danger', 'Trimestre et périodicité sont obligatoires.');
+                $this->addFlash('danger', 'Période et périodicité sont obligatoires.');
                 return $this->redirectToRoute('app_evaluation_time_edit', ['id' => $time->getId()]);
             }
 
@@ -199,7 +318,7 @@ final class EvaluationTimeController extends AbstractController
                 'name' => $name, 'evaluationFrame' => $frame, 'type' => $type,
             ]);
             if ($same && $same->getId() !== $time->getId()) {
-                $this->addFlash('danger', sprintf('La sous-période « %s » existe déjà pour ce trimestre et cette périodicité.', $name));
+                $this->addFlash('danger', sprintf('La sous-période « %s » existe déjà pour cette période et cette périodicité.', $name));
                 return $this->redirectToRoute('app_evaluation_time_edit', ['id' => $time->getId()]);
             }
 

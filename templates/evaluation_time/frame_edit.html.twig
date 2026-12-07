@@ -1,0 +1,35 @@
+{% extends 'base.up.html.twig' %}
+
+{% block title %}Modifier la période d'évaluation
+{% endblock %}
+
+{% block body %}
+<div class="three">
+	<h1>Modifier la période d'évaluation</h1>
+</div>
+
+{% for label, messages in app.flashes %}
+	{% for message in messages %}
+		<div class="alert alert-{{ label }} alert-dismissible fade show" role="alert">
+			{{ message }}
+			<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Fermer"></button>
+		</div>
+	{% endfor %}
+{% endfor %}
+
+<div class="card">
+	<div class="card-body">
+		<a class="btn btn-lg btn-dark mb-3" href="{{ path('app_evaluation_time_index') }}">Retour</a>
+		<form method="post" action="{{ path('app_evaluation_frame_edit', {'id': frame.id}) }}" class="row g-2">
+			<div class="col-md-6 mb-3">
+				<label for="name" class="form-label">Nom</label>
+				<input type="text" id="name" name="name" class="form-control" value="{{ frame.name }}" required>
+			</div>
+			<div class="col-md-6 mb-3">
+				<input type="hidden" name="_token" value="{{ csrf_token('evaluation_frame_edit_' ~ frame.id) }}">
+				<button type="submit" class="btn btn-success">Enregistrer</button>
+			</div>
+		</form>
+	</div>
+</div>
+{% endblock %}
