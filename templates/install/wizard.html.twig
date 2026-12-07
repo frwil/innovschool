@@ -58,6 +58,14 @@
 						<button type="submit" name="action" value="wipe_confirm" class="btn btn-danger w-100">Réinitialiser tout</button>
 					</div>
 				</form>
+				<form method="post" action="{{ path('app_install') }}" class="row g-2 align-items-end mt-2">
+					<div class="col-md-6">
+						<p class="text-muted small mb-0">Le schéma de la base doit être à jour avec le code (tables et colonnes manquantes uniquement — jamais de suppression). À relancer après chaque mise à jour de l'application.</p>
+					</div>
+					<div class="col-md-3">
+						<button type="submit" name="action" value="sync_schema" class="btn btn-outline-dark w-100">Synchroniser le schéma</button>
+					</div>
+				</form>
 			</div>
 		</div>
 		{% endif %}

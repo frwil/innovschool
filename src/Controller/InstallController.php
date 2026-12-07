@@ -16,6 +16,7 @@ use App\Service\PermissionSyncService;
 use App\Service\ReferenceDataSeeder;
 use Doctrine\DBAL\Exception\ConnectionException;
 use Doctrine\ORM\EntityManagerInterface;
+use Doctrine\ORM\Tools\SchemaTool;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\HttpFoundation\Request;
@@ -66,6 +67,7 @@ class InstallController extends AbstractController
                 'activate_license'     => $this->activateLicense($request),
                 'issue_license'        => $this->issueLicense($request),
                 'wipe_confirm'         => $this->wipe($request),
+                'sync_schema'          => $this->syncSchema(),
                 'finish'               => $this->finish(),
                 default                => throw new \InvalidArgumentException('Action inconnue.'),
             };
@@ -355,6 +357,34 @@ class InstallController extends AbstractController
         $this->addFlash('success', 'Base de données réinitialisée : toutes les données ont été supprimées, seul(s) le(s) compte(s) superadmin sont conservés.');
     }
 
+    /**
+     * Synchronise le schéma de la base avec les entités : crée uniquement les
+     * tables et colonnes manquantes (jamais destructif). C'est le complément
+     * des migrations pour les machines dont la base a pris du retard.
+     */
+    private function syncSchema(): void
+    {
+        $tool = new SchemaTool($this->em);
+        $metadata = $this->em->getMetadataFactory()->getAllMetadata();
+
+        try {
+            $pending = $tool->getUpdateSchemaSql($metadata);
+            if (count($pending) === 0) {
+                $this->addFlash('info', 'Le schéma de la base est déjà à jour.');
+                return;
+            }
+            $tool->updateSchema($metadata);
+        } catch (\Throwable $e) {
+            $this->addFlash('danger', 'Synchronisation du schéma impossible : ' . $e->getMessage());
+            return;
+        }
+
+        $this->addFlash('success', sprintf(
+            'Schéma synchronisé : %d instruction(s) appliquée(s) (tables/colonnes manquantes créées, aucune suppression).',
+            count($pending)
+        ));
+    }
+
     private function finish(): void
     {
         $data = $this->buildViewData();
@@ -373,6 +403,14 @@ class InstallController extends AbstractController
         }
         if ($data['periodCount'] < 1) {
             throw new \InvalidArgumentException('Impossible de terminer : aucune année scolaire (étape 4).');
+        }
+
+        // Schéma de la base : les migrations ne couvrent pas tout — on crée
+        // les tables/colonnes manquantes avant de seeder (jamais destructif).
+        try {
+            $this->syncSchema();
+        } catch (\Throwable $e) {
+            $this->addFlash('warning', 'Synchronisation du schéma impossible : ' . $e->getMessage());
         }
 
         // Données de référence et système de droits : intégrés à
