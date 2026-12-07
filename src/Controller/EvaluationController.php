@@ -1040,7 +1040,10 @@ class EvaluationController extends AbstractController
                 $docType = 'pv';
             }
 
-            $evaluationTimeType = $typeRepo->find($evaluationTimeTypeId);
+            // Paramètre absent/malformé : ne pas appeler find(null) (500).
+            $evaluationTimeType = $evaluationTimeTypeId !== null && $evaluationTimeTypeId !== ''
+                ? $typeRepo->find($evaluationTimeTypeId)
+                : null;
 
             $evaluationTimes = [];
             foreach ($evaluationTimeIds as $timeId) {
