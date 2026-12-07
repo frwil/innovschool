@@ -145,6 +145,16 @@ final class EvaluationTimeController extends AbstractController
             ->setSlug($slugger->slug($name)->lower()->toString())
             ->setEvaluationFrame($frame)
             ->setType($type);
+        // Abréviation (SEQ1, UA1…) : renseignée explicitement, sinon les
+        // initiales du nom sont générées automatiquement par l'entité.
+        $shortName = trim((string) $request->request->get('shortName'));
+        if ($shortName !== '') {
+            if (mb_strlen($shortName) > 20) {
+                $this->addFlash('danger', 'L\'abréviation ne doit pas dépasser 20 caractères.');
+                return $this->redirectToRoute('app_evaluation_time_index');
+            }
+            $time->setShortName($shortName);
+        }
         $entityManager->persist($time);
         try {
             $entityManager->flush();
@@ -197,6 +207,16 @@ final class EvaluationTimeController extends AbstractController
             $time->setSlug($slugger->slug($name)->lower()->toString());
             $time->setEvaluationFrame($frame);
             $time->setType($type);
+            // Abréviation : si renseignée, on la met à jour ; sinon on
+            // conserve l'existante (ou les initiales déjà générées).
+            $shortName = trim((string) $request->request->get('shortName'));
+            if ($shortName !== '') {
+                if (mb_strlen($shortName) > 20) {
+                    $this->addFlash('danger', 'L\'abréviation ne doit pas dépasser 20 caractères.');
+                    return $this->redirectToRoute('app_evaluation_time_edit', ['id' => $time->getId()]);
+                }
+                $time->setShortName($shortName);
+            }
             try {
                 $entityManager->flush();
             } catch (\Exception $e) {

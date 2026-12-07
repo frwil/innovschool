@@ -27,6 +27,13 @@
 					<input type="text" id="name" name="name" class="form-control" value="{{ time.name }}" required>
 				</div>
 				<div class="col-md-6 mb-3">
+					<label for="shortName" class="form-label">Abréviation</label>
+					<input type="text" id="shortName" name="shortName" class="form-control" value="{{ time.shortName }}" maxlength="20">
+					<small class="form-text text-muted">Ex. SEQ1, UA2… (vide = conservée telle quelle)</small>
+				</div>
+			</div>
+			<div class="row">
+				<div class="col-md-6 mb-3">
 					<label for="frame_id" class="form-label">Trimestre</label>
 					<select id="frame_id" name="frame_id" class="form-control select2"
 						data-selected="{{ time.evaluationFrame ? time.evaluationFrame.id : '' }}" required>
@@ -36,8 +43,6 @@
 						{% endfor %}
 					</select>
 				</div>
-			</div>
-			<div class="row">
 				<div class="col-md-6 mb-3">
 					<label for="type_id" class="form-label">Périodicité</label>
 					<select id="type_id" name="type_id" class="form-control select2"
@@ -48,7 +53,9 @@
 						{% endfor %}
 					</select>
 				</div>
-				<div class="col-md-6 mb-3 d-flex align-items-end">
+			</div>
+			<div class="row">
+				<div class="col-md-6 mb-3">
 					<input type="hidden" name="_token" value="{{ csrf_token('evaluation_time_edit_' ~ time.id) }}">
 					<button type="submit" class="btn btn-success">Enregistrer</button>
 				</div>

@@ -68,13 +68,14 @@
 	<div class="card-body">
 		<table class="table table-striped">
 			<thead>
-				<tr><th>#</th><th>Nom</th><th>Trimestre</th><th>Périodicité</th><th>Actions</th></tr>
+				<tr><th>#</th><th>Nom</th><th>Abrév.</th><th>Trimestre</th><th>Périodicité</th><th>Actions</th></tr>
 			</thead>
 			<tbody>
 				{% for time in times %}
 				<tr>
 					<td>{{ time.id }}</td>
 					<td>{{ time.name }}</td>
+					<td>{{ time.shortName }}</td>
 					<td>{{ time.evaluationFrame ? time.evaluationFrame.name : '—' }}</td>
 					<td>{{ time.type ? time.type.name : '—' }}</td>
 					<td>
@@ -101,10 +102,13 @@
 		</table>
 		{% if is_granted('perm', 'evaluation_times.create') %}
 		<form method="post" action="{{ path('app_evaluation_time_new') }}" class="row g-2">
-			<div class="col-md-4">
+			<div class="col-md-3">
 				<input type="text" name="name" class="form-control" placeholder="Nom (ex. Première séquence)" required>
 			</div>
-			<div class="col-md-3">
+			<div class="col-md-2">
+				<input type="text" name="shortName" class="form-control" placeholder="Abrév. (ex. SEQ1)" maxlength="20">
+			</div>
+			<div class="col-md-2">
 				<select name="frame_id" class="form-control select2" required>
 					<option value="">Trimestre…</option>
 					{% for frame in frames %}
@@ -112,7 +116,7 @@
 					{% endfor %}
 				</select>
 			</div>
-			<div class="col-md-3">
+			<div class="col-md-2">
 				<select name="type_id" class="form-control select2" required>
 					<option value="">Périodicité…</option>
 					{% for type in timeTypes %}
@@ -120,7 +124,7 @@
 					{% endfor %}
 				</select>
 			</div>
-			<div class="col-md-2">
+			<div class="col-md-3">
 				<input type="hidden" name="_token" value="{{ csrf_token('evaluation_time_new') }}">
 				<button type="submit" class="btn btn-success w-100">Ajouter</button>
 			</div>
