@@ -382,6 +382,12 @@
 										<i class="fas fa-angle-right"></i>Classes</a>
 								</li>
 								{% endif %}
+								{% if is_granted('perm', 'study_levels.view') %}
+								<li class="nav-item">
+									<a data-turbo="false" href="{{path('app_study_level_index')}}" class="nav-link">
+										<i class="fas fa-angle-right"></i>Niveaux d'études</a>
+								</li>
+								{% endif %}
 								{% if is_granted('perm', 'subjects.view') %}
 								<li class="nav-item">
 									<a data-turbo="false" href="{{path('app_study_show')}}" class="nav-link">

@@ -183,7 +183,7 @@ final class PermissionCatalog
      * @var array<string, list<string>>
      */
     public const MENU_CHILDREN = [
-        'menu.config' => ['classes.view', 'subjects.view', 'users.view', 'students.view', 'teachers.view'],
+        'menu.config' => ['classes.view', 'subjects.view', 'users.view', 'students.view', 'teachers.view', 'study_levels.view'],
         'menu.admission' => ['admission.view', 'admission.reports', 'admission.finance', 'payments.view'],
         'menu.registration_card' => ['registration_card.view', 'registration_card.configure'],
         'menu.timetable' => ['timetable.view'],
