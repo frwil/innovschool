@@ -187,8 +187,8 @@
         <div class="tab-pane fade" id="others" role="tabpanel" aria-labelledby="others-tab">
             <form id="sections-classes-form" method="post">
                 <input type="hidden" id="user-id-sections" name="id">
-                <div class="row">
-                    <div class="col-md-6 form-group">
+                <div class="row align-items-end">
+                    <div class="col-md-4 form-group">
                         <label for="sections">Sections</label>
                         <select id="sections" name="sections[]" class="form-control select2" multiple>
                             {% for section in sections %}
@@ -196,7 +196,7 @@
                             {% endfor %}
                         </select>
                     </div>
-                    <div class="col-md-6 form-group">
+                    <div class="col-md-4 form-group">
                         <label for="classes">Classes</label>
                         <select id="classes" name="classes[]" class="form-control select2" multiple>
                             {% for classe in classes %}
@@ -204,8 +204,10 @@
                             {% endfor %}
                         </select>
                     </div>
+                    <div class="col-md-4 form-group">
+                        <button type="submit" class="btn btn-primary w-100">Enregistrer les sections et classes</button>
+                    </div>
                 </div>
-                <button type="submit" class="btn btn-primary mt-3">Enregistrer les sections et classes</button>
             </form>
         </div>
     </div>
