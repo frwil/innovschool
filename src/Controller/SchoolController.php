@@ -166,6 +166,14 @@ final class SchoolController extends AbstractController
             $school->setContactEmail($request->request->get('contactEmail'));
             $school->setContactPhone($request->request->get('contactPhone'));
 
+            // Modèle de bulletin par défaut de l'établissement (facultatif).
+            $reportCardTemplateId = $request->request->get('reportCardTemplate');
+            $school->setReportCardTemplate(
+                $reportCardTemplateId
+                    ? $entityManager->getRepository(\App\Entity\ReportCardTemplate::class)->find($reportCardTemplateId)
+                    : null
+            );
+
             // Gestion du logo (optionnel)
             $logoFile = $request->files->get('logo');
             if ($logoFile) {
@@ -216,6 +224,7 @@ final class SchoolController extends AbstractController
 
         return $this->render('school/edit.html.twig', [
             'school' => $school,
+            'reportCardTemplates' => $entityManager->getRepository(\App\Entity\ReportCardTemplate::class)->findBy([], ['name' => 'ASC']),
         ]);
     }
 

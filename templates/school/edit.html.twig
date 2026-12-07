@@ -50,6 +50,18 @@
 							<label for="contactPhone" class="form-label">Téléphone du responsable</label>
 							<input type="text" id="contactPhone" name="contactPhone" class="form-control" value="{{ school.contactPhone }}" required>
 						</div>
+						<div class="mb-3">
+							<label for="reportCardTemplate" class="form-label">Modèle de bulletin par défaut</label>
+							<select id="reportCardTemplate" name="reportCardTemplate" class="form-control select2">
+								<option value="">Aucun (choix à l'impression)</option>
+								{% for template in reportCardTemplates %}
+								<option value="{{ template.id }}" {% if school.reportCardTemplate and school.reportCardTemplate.id == template.id %}selected{% endif %}>
+									{{ template.name }}{% if template.description %} — {{ template.description }}{% endif %}
+								</option>
+								{% endfor %}
+							</select>
+							<small class="form-text text-muted">Sert de modèle présélectionné à l'impression des bulletins ; un autre modèle reste choisissable au moment d'imprimer.</small>
+						</div>
 					</div>
 				</div>
 				<button type="submit" class="btn btn-primary" id="edit-school-form-submit">Enregistrer les modifications</button>
