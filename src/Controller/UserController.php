@@ -1962,7 +1962,9 @@ final class UserController extends AbstractController
     #[Route('/student/rehabilitate', name: 'app_student_rehabilitate', methods: ['POST'])]
     public function rehabilitateStudent(Request $request, EntityManagerInterface $em, SessionInterface $session, OperationLogger $operationLogger): JsonResponse
     {
-        if (!$this->isGranted('perm', 'users.create')) {
+        // Réhabilitation d'un ancien élève : le compte existe déjà, seule
+        // l'inscription est (re)créée → students.create comme l'inscription.
+        if (!$this->isGranted('perm', 'students.create')) {
             return new JsonResponse(['error' => 'Accès refusé'], 403);
         }
 
@@ -2144,7 +2146,10 @@ final class UserController extends AbstractController
     #[Route('/student/register', name: 'app_student_register', methods: ['POST'])]
     public function registerStudent(Request $request, EntityManagerInterface $em, SessionInterface $session, StringHelper $stringHelper, OperationLogger $operationLogger): JsonResponse
     {
-        if (!$this->isGranted('perm', 'users.create')) {
+        // Inscription d'un élève (existant ou nouveau) : le compte est créé
+        // côté back-office, la permission pertinente est students.create
+        // (comme le formulaire de création d'élève).
+        if (!$this->isGranted('perm', 'students.create')) {
             return new JsonResponse(['error' => 'Accès refusé'], 403);
         }
 
