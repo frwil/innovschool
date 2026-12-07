@@ -1,6 +1,15 @@
 {% extends 'base.up.html.twig' %}
 {% block stylesheets %}
     {{ parent() }}
+    <style>
+        /* Onglet « Autres » : les sélections multiples (Sections, Classes)
+           affichent leurs jetons dans une zone bornée avec défilement interne,
+           pour que les boutons d'enregistrement restent visibles. */
+        #form-container .select2-container .select2-selection--multiple {
+            max-height: 132px;
+            overflow-y: auto;
+        }
+    </style>
 {% endblock %}
 
 {% block header %}
