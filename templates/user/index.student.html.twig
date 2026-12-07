@@ -30,7 +30,7 @@
 	<!-- Bloc 1 : Tableau des élèves -->
 	<div class="col-md-8">
 
-		<div class="d-flex align-items-center mb-2">
+		<div class="d-flex align-items-center flex-wrap mb-2">
 			<label for="statusFilter" class="form-label me-2 mb-0">Statut</label>
 			<select id="statusFilter" class="form-select" style="max-width: 230px;">
 				<option value="all" {% if status == 'all' %}selected{% endif %}>Tous les élèves</option>
@@ -619,6 +619,10 @@ $('#parentGender').val($(this).data('gender')).trigger('change');
 			"lengthMenu": [
 				10, 25, 50, 100
 			], // Options de pagination
+			"scrollX": true, // Défilement horizontal : le tableau ne déborde plus sur les autres blocs
+			"columnDefs": [
+				{ "targets": 4, "className": "text-nowrap" } // Actions sur une seule ligne
+			],
 			"language": {
 				"search": "Rechercher :",
 				"lengthMenu": "Afficher _MENU_ entrées",
