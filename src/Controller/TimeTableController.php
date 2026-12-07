@@ -626,11 +626,10 @@ class TimeTableController extends AbstractController
         $user= $this->getUser();
         if(!in_array('ROLE_SUPER_ADMIN', $user->getRoles())){
             $config = $user->getBaseConfigurations()->toArray();
-            if(count($config) > 0){
-                $studyLevels = count($config[0]->getSectionList()) > 0 ? $this->entityManager->getRepository(\App\Entity\StudyLevel::class)->findBy(['id' => $config[0]->getSectionList()]) : $studyLevels;
-            }else{
-                $studyLevels = [];
+            if(count($config) > 0 && count($config[0]->getSectionList()) > 0){
+                $studyLevels = $this->entityManager->getRepository(\App\Entity\StudyLevel::class)->findBy(['id' => $config[0]->getSectionList()]);
             }
+            // Sans configuration (ou liste vide) : toutes les sections (déjà chargées).
         }
         return $this->render('timetable/per_class.html.twig', [
             'sections' => $studyLevels

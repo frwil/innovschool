@@ -347,15 +347,11 @@ final class SchoolClassPeriodController extends AbstractController
             $classes = $this->entityManager->getRepository(SchoolClassPeriod::class)->findBy(['classOccurence' => $classOccurences, 'period' => $period, 'school' => $this->currentSchool]);
         } else {
             $config = $this->getConnectedUser()->getBaseConfigurations()->toArray();
-            if (count($config) > 0) {
-                if (count($config[0]->getClassList()) > 0) {
-                    $classes = $this->entityManager->getRepository(SchoolClassPeriod::class)->findBy(['classOccurence' => $classOccurences, 'id' => $config[0]->getClassList(), 'period' => $period, 'school' => $this->currentSchool]);
-                } else {
-                    $classes = $this->entityManager->getRepository(SchoolClassPeriod::class)->findBy(['classOccurence' => $classOccurences, 'period' => $period, 'school' => $this->currentSchool]);
-                }
+            if (count($config) > 0 && count($config[0]->getClassList()) > 0) {
+                $classes = $this->entityManager->getRepository(SchoolClassPeriod::class)->findBy(['classOccurence' => $classOccurences, 'id' => $config[0]->getClassList(), 'period' => $period, 'school' => $this->currentSchool]);
             } else {
-
-                $classes = [];
+                // Sans configuration (ou liste vide) : toutes les classes de la section.
+                $classes = $this->entityManager->getRepository(SchoolClassPeriod::class)->findBy(['classOccurence' => $classOccurences, 'period' => $period, 'school' => $this->currentSchool]);
             }
         }
 
@@ -425,7 +421,8 @@ final class SchoolClassPeriodController extends AbstractController
                 }
                 $classes = $entityManager->getRepository(Classe::class)->findBy(['id' => $ids]);
             } else {
-                $classes = [];
+                // Sans configuration (ou liste vide) : toutes les classes de la section.
+                $classes = $entityManager->getRepository(Classe::class)->findBy(['studyLevel' => $sectionId]);
             }
         }
 
@@ -465,13 +462,17 @@ final class SchoolClassPeriodController extends AbstractController
             });
         } else {
             $config = $this->getConnectedUser()->getBaseConfigurations()->toArray();
-            if (count($config) > 0) {
-                $classes = $schoolClassRepository->findBy(['id' => count($config[0]->getClassList()) > 0 ? $config[0]->getClassList() : $classes]);
+            if (count($config) > 0 && count($config[0]->getClassList()) > 0) {
+                $classes = $schoolClassRepository->findBy(['id' => $config[0]->getClassList()]);
                 $classes = array_filter($classes, function (SchoolClassPeriod $class) use ($sectionCategories, $studentStatusService) {
-                    return count($studentStatusService->getActiveStudentClasses($class)) > 0 && in_array($class->getClassOccurence()->getClasse()->getId(), $sectionCategories); // Filtrer les classes avec des étudiants
+                    return count($studentStatusService->getActiveStudentClasses($class)) > 0 && in_array($class->getClassOccurence()->getClasse()->getId(), $sectionCategories);
                 });
             } else {
-                $classes = [];
+                // Sans configuration (ou liste vide) : toutes les classes de la section.
+                $classes = $schoolClassRepository->findBy(['school' => $this->currentSchool, 'period' => $this->currentPeriod]);
+                $classes = array_filter($classes, function (SchoolClassPeriod $class) use ($sectionCategories, $studentStatusService) {
+                    return count($studentStatusService->getActiveStudentClasses($class)) > 0 && in_array($class->getClassOccurence()->getClasse()->getId(), $sectionCategories);
+                });
             }
         }
 

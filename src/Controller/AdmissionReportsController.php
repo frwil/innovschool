@@ -64,14 +64,14 @@ class AdmissionReportsController extends AbstractController
         $this->currentPeriod = $this->entityManager->getRepository(SchoolPeriod::class)->find($this->session->get('period_id'));
         $user = $this->getUser();
         $config = $this->userBaseRepository->findOneBy(['user' => $user, 'school' => $this->currentSchool]);
-        if ($config) {
-            $sections = count($config->getSectionList()) > 0 ? $this->entityManager->getRepository(StudyLevel::class)->findBy(['id' => $config->getSectionList()]) : $this->sectionRepository->findAll();
+        if (in_array('ROLE_ADMIN', $user->getRoles(), true) || in_array('ROLE_SUPER_ADMIN', $user->getRoles(), true)) {
+            $sections = $this->sectionRepository->findAll();
         } else {
-            if (in_array('ROLE_ADMIN', $this->getUser()->getRoles())) {
-                $sections = $this->sectionRepository->findAll();
-            } else {
-                $sections = [];
-            }
+            // Sans configuration (ou liste vide) : toutes les sections.
+            $ids = ($config && count($config->getSectionList()) > 0)
+                ? $config->getSectionList()
+                : array_map(fn($sl) => $sl->getId(), $this->sectionRepository->findAll());
+            $sections = $this->entityManager->getRepository(StudyLevel::class)->findBy(['id' => $ids]);
         }
         return $this->render('admission/report_results.html.twig', [
             'sections' => $sections,
@@ -401,20 +401,15 @@ class AdmissionReportsController extends AbstractController
         // Récupérer la configuration de base de l'utilisateur
         $configuration = $this->userBaseRepository->findOneBy(['user' => $this->getUser(), 'school' => $school]);
 
-        $sections = [];
-
-        if ($configuration) {
-            // Récupérer les sections et classes associées à l'utilisateur
-            $sections = count($configuration->getSectionList()) > 0 ? $this->entityManager->getRepository(StudyLevel::class)->findBy(['id' => $configuration->getSectionList()]) : $this->sectionRepository->findAll();
-            // Récupérer toutes les sections
-            $sections = $sectionRepository->findBy(['id' => $sections], ['name' => 'ASC']);
+        $roles = $this->getUser()->getRoles();
+        if (in_array('ROLE_ADMIN', $roles, true) || in_array('ROLE_SUPER_ADMIN', $roles, true)) {
+            $sections = $sectionRepository->findBy([], ['name' => 'ASC']);
         } else {
-            if (in_array('ROLE_ADMIN', $this->getUser()->getRoles())) {
-                // Si l'utilisateur est admin, récupérer toutes les sections
-                $sections = $sectionRepository->findAll();
-            } else {
-                $sections = [];
-            }
+            // Sans configuration (ou liste vide) : toutes les sections.
+            $ids = ($configuration && count($configuration->getSectionList()) > 0)
+                ? $configuration->getSectionList()
+                : array_map(fn($sl) => $sl->getId(), $sectionRepository->findAll());
+            $sections = $sectionRepository->findBy(['id' => $ids], ['name' => 'ASC']);
         }
 
         $data = [];
@@ -658,14 +653,13 @@ class AdmissionReportsController extends AbstractController
         $this->entityManager= $entityManager;
         // Récupérer les niveaux d'étude disponibles
         $studyLevels = $entityManager->getRepository(StudyLevel::class)->findAll();
-        if(!in_array('ROLE_SUPER_ADMIN', $this->getUser()->getRoles())) {
+        if (!in_array('ROLE_SUPER_ADMIN', $this->getUser()->getRoles())) {
             $user = $this->getUser();
             $config = $user->getBaseConfigurations()->toArray();
-            if (count($config) > 0) {
-                $studyLevels = count($config[0]->getSectionList()) > 0 ? $this->entityManager->getRepository(StudyLevel::class)->findBy(['id' => $config[0]->getSectionList()]) : $studyLevels;
-            } else {
-                $studyLevels = [];
+            if (count($config) > 0 && count($config[0]->getSectionList()) > 0) {
+                $studyLevels = $entityManager->getRepository(StudyLevel::class)->findBy(['id' => $config[0]->getSectionList()]);
             }
+            // Sans configuration (ou liste vide) : toutes les sections (déjà chargées).
         }
 
         return $this->render('admission/inscription.html.twig', [

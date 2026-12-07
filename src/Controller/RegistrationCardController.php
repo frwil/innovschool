@@ -135,19 +135,12 @@ class RegistrationCardController extends AbstractController
             return new JsonResponse(['error' => 'School not found'], Response::HTTP_UNAUTHORIZED);
         }
         $config = $this->userBaseConfigurationsRepository->findOneBy(['user' => $user, 'school' => $school]);
-        if (!$config) {
-            $sections = [];
-            if (in_array('ROLE_SUPER_ADMIN',$this->getUser()->getRoles())) {
-                $sections = $this->entityManager->getRepository(StudyLevel::class)->findAll();
-                $sections = array_map(function ($section) {
-                    return $section->getId();
-                }, $sections);
-            }
-        } else {
-            $sections = count($config->getSectionList()) > 0 ? $config->getSectionList() : array_map(fn($sl)=> $sl->getId(), $this->schoolSectionRepository->findAll());
-            $sections = $this->entityManager->getRepository(StudyLevel::class)->findBy(['id'=>$sections]);
-            $sections = array_map(function($s){ return $s->getId();},$sections);
-        }
+        // Sans configuration (ou liste vide) : toutes les sections.
+        $sections = ($config && count($config->getSectionList()) > 0)
+            ? $config->getSectionList()
+            : array_map(fn($sl) => $sl->getId(), $this->schoolSectionRepository->findAll());
+        $sections = $this->entityManager->getRepository(StudyLevel::class)->findBy(['id' => $sections]);
+        $sections = array_map(function($s){ return $s->getId();},$sections);
         if (!in_array($sectionId, $sections)) {
             return new JsonResponse(['error' => 'StudyLevel not found'], Response::HTTP_UNAUTHORIZED);
         }

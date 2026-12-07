@@ -206,14 +206,15 @@ class SchoolClassPaymentModalsController extends AbstractController
         // Récupérer la configuration de base de l'utilisateur
         $configuration = $this->userBaseRepository->findOneBy(['user' => $user, 'school' => $school]);
 
-        $sections = [];
-
-        if ($configuration) {
-            // Récupérer les sections et classes associées à l'utilisateur
-            $sections = count($configuration->getSectionList()) > 0 ? $this->entityManager->getRepository(StudyLevel::class)->findBy(['id' => $configuration->getSectionList()]) : array_map(fn($sl)=> $sl->getId(), $this->sectionRepository->findAll());
+        if (in_array('ROLE_ADMIN', $this->getUser()->getRoles(), true) || in_array('ROLE_SUPER_ADMIN', $this->getUser()->getRoles(), true)) {
+            $sections = $studyLevelRepository->findAll();
+        } else {
+            // Sans configuration (ou liste vide) : toutes les sections.
+            $ids = ($configuration && count($configuration->getSectionList()) > 0)
+                ? $configuration->getSectionList()
+                : array_map(fn($sl) => $sl->getId(), $this->sectionRepository->findAll());
+            $sections = $studyLevelRepository->findBy(['id' => $ids]);
         }
-        // Récupérer toutes les sections
-        $sections = in_array('ROLE_ADMIN', $this->getUser()->getRoles()) ? $studyLevelRepository->findAll() : $studyLevelRepository->findBy(['id' => $sections]);
 
 
 
@@ -246,13 +247,15 @@ class SchoolClassPaymentModalsController extends AbstractController
         $school = $this->currentSchool; // Assurez-vous que la méthode `getSchool()` existe dans l'entité User
 
         $configuration = $this->userBaseRepository->findOneBy(['user' => $user, 'school' => $school]);
-        $sections = [];
-        if ($configuration) {
-            // Récupérer les sections et classes associées à l'utilisateur
-            $sections = count($configuration->getSectionList()) > 0 ? $this->entityManager->getRepository(StudyLevel::class)->findBy(['id' => $configuration->getSectionList()]) : array_map(fn($sl)=> $sl->getId(), $this->sectionRepository->findAll());
+        if (in_array('ROLE_ADMIN', $this->getUser()->getRoles(), true) || in_array('ROLE_SUPER_ADMIN', $this->getUser()->getRoles(), true)) {
+            $sections = $schoolSectionRepository->findAll();
+        } else {
+            // Sans configuration (ou liste vide) : toutes les sections.
+            $ids = ($configuration && count($configuration->getSectionList()) > 0)
+                ? $configuration->getSectionList()
+                : array_map(fn($sl) => $sl->getId(), $this->sectionRepository->findAll());
+            $sections = $schoolSectionRepository->findBy(['id' => $ids]);
         }
-        // Récupérer toutes les sections
-        $sections = in_array('ROLE_ADMIN', $this->getUser()->getRoles()) ? $schoolSectionRepository->findAll() : $schoolSectionRepository->findBy(['id' => $sections]);
 
 
         return $this->render('school_class_payment_modals/admission.html.twig', [
@@ -327,9 +330,12 @@ class SchoolClassPaymentModalsController extends AbstractController
         $classesArray = array_map(function ($class) {
             return $class->getId();
         }, $classesPeriodes);
-        $authorizedClasses = in_array('ROLE_SUPER_ADMIN', $this->getUser()->getRoles()) ? $classesArray : (count($this->userBaseRepository->findOneBy(['user' => $this->getUser()])->getClassList()) > 0 ? $this->userBaseRepository->findOneBy(['user' => $this->getUser()])->getClassList() : $classesArray);
+        $ubc = $this->userBaseRepository->findOneBy(['user' => $this->getUser()]);
+        // Sans configuration (ou liste vide) : toutes les classes.
+        $classList = ($ubc !== null && count($ubc->getClassList()) > 0) ? $ubc->getClassList() : $classesArray;
+        $authorizedClasses = in_array('ROLE_SUPER_ADMIN', $this->getUser()->getRoles()) ? $classesArray : $classList;
         $classesPeriodes = array_filter($classesPeriodes, function ($class) use ($authorizedClasses) {
-            return in_array($class->getClassOccurence()->getId(), $authorizedClasses);
+            return in_array($class->getId(), $authorizedClasses);
         });
 
         $data = [];

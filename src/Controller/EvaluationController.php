@@ -333,11 +333,11 @@ class EvaluationController extends AbstractController
         if (in_array('ROLE_SUPER_ADMIN', $this->getUser()->getRoles())) {
             $sections = $sectionRepo->findAll();
         } else {
-            if (count($config) > 0) {
-                $sections = $sectionRepo->findBy(['id' => count($config[0]->getSectionList()) > 0 ? $this->entityManager->getRepository(StudyLevel::class)->findBy(['id' => $config[0]->getSectionList()]) : array_map(fn($sl) => $sl->getId(), $sectionRepo->findAll())]);
-            } else {
-                $sections = []; // Si aucune configuration n'est trouvée, on initialise un tableau vide
-            }
+            // Sans configuration (ou liste vide) : toutes les sections.
+            $ids = (count($config) > 0 && count($config[0]->getSectionList()) > 0)
+                ? $config[0]->getSectionList()
+                : array_map(fn($sl) => $sl->getId(), $sectionRepo->findAll());
+            $sections = $sectionRepo->findBy(['id' => $ids]);
         }
 
         $evaluationFrames = $frameRepo->findAll();

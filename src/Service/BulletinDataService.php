@@ -42,11 +42,11 @@ class BulletinDataService
         } else {
             $user = $this->userRepo->findOneBy(['username' => $user->getUserIdentifier()]);
             $config = $user ? $user->getBaseConfigurations()->toArray() : [];
-            if (count($config) > 0) {
-                $sections = $this->studyLevelRepo->findBy(['id' => count($config[0]->getSectionList()) > 0 ? $this->studyLevelRepo->findBy(['id' => $config[0]->getSectionList()]) : array_map(fn($sl) => $sl->getId(), $this->studyLevelRepo->findAll())]);
-            } else {
-                $sections = [];
-            }
+            // Sans configuration (ou liste vide) : toutes les sections.
+            $ids = (count($config) > 0 && count($config[0]->getSectionList()) > 0)
+                ? $config[0]->getSectionList()
+                : array_map(fn($sl) => $sl->getId(), $this->studyLevelRepo->findAll());
+            $sections = $this->studyLevelRepo->findBy(['id' => $ids]);
         }
         return array_map(function ($section) {
             return [

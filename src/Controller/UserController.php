@@ -581,13 +581,15 @@ final class UserController extends AbstractController
         } else {
             $user = $this->getUser();
             $config = $entityManager->getRepository(UserBaseConfiguration::class)->findBy(['user' => $user]);
-            if (count($config) > 0) {
-                $sections = $entityManager->getRepository(StudyLevel::class)->findBy(['id' => count($config[0]->getSectionList()) > 0 ? $config[0]->getSectionList() : array_map(fn($sl)=> $sl->getId(), $entityManager->getRepository(StudyLevel::class)->findAll())]);
-                $classes = $entityManager->getRepository(SchoolClassPeriod::class)->findBy(['classOccurence' => count($config[0]->getClassList()) > 0 ? $config[0]->getClassList() : array_map(fn($sc) => $sc->getId(), $entityManager->getRepository(SchoolClassPeriod::class)->findAll())]);
-            } else {
-                $sections = [];
-                $classes = [];
-            }
+            // Sans configuration (ou liste vide) : toutes les sections et classes.
+            $sectionIds = (count($config) > 0 && count($config[0]->getSectionList()) > 0)
+                ? $config[0]->getSectionList()
+                : array_map(fn($sl) => $sl->getId(), $entityManager->getRepository(StudyLevel::class)->findAll());
+            $classIds = (count($config) > 0 && count($config[0]->getClassList()) > 0)
+                ? $config[0]->getClassList()
+                : array_map(fn($sc) => $sc->getId(), $entityManager->getRepository(SchoolClassPeriod::class)->findAll());
+            $sections = $entityManager->getRepository(StudyLevel::class)->findBy(['id' => $sectionIds]);
+            $classes = $entityManager->getRepository(SchoolClassPeriod::class)->findBy(['id' => $classIds]);
         }
 
         return $this->render('user/manage.html.twig', [
