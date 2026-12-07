@@ -21,29 +21,59 @@
 	<div class="card-body">
 		<a class="btn btn-lg btn-dark mb-3" href="{{ path('app_evaluation_time_index') }}">Retour</a>
 		<form method="post" action="{{ path('app_evaluation_time_edit', {'id': time.id}) }}">
-			<div class="mb-3">
-				<label for="name" class="form-label">Nom</label>
-				<input type="text" id="name" name="name" class="form-control" value="{{ time.name }}" required>
+			<div class="row">
+				<div class="col-md-6 mb-3">
+					<label for="name" class="form-label">Nom</label>
+					<input type="text" id="name" name="name" class="form-control" value="{{ time.name }}" required>
+				</div>
+				<div class="col-md-6 mb-3">
+					<label for="frame_id" class="form-label">Trimestre</label>
+					<select id="frame_id" name="frame_id" class="form-control select2"
+						data-selected="{{ time.evaluationFrame ? time.evaluationFrame.id : '' }}" required>
+						<option value="">Sélectionner un trimestre</option>
+						{% for frame in frames %}
+						<option value="{{ frame.id }}" {% if time.evaluationFrame and time.evaluationFrame.id == frame.id %}selected{% endif %}>{{ frame.name }}</option>
+						{% endfor %}
+					</select>
+				</div>
 			</div>
-			<div class="mb-3">
-				<label for="frame_id" class="form-label">Trimestre</label>
-				<select id="frame_id" name="frame_id" class="form-control" required>
-					{% for frame in frames %}
-					<option value="{{ frame.id }}" {% if time.evaluationFrame and time.evaluationFrame.id == frame.id %}selected{% endif %}>{{ frame.name }}</option>
-					{% endfor %}
-				</select>
+			<div class="row">
+				<div class="col-md-6 mb-3">
+					<label for="type_id" class="form-label">Périodicité</label>
+					<select id="type_id" name="type_id" class="form-control select2"
+						data-selected="{{ time.type ? time.type.id : '' }}" required>
+						<option value="">Sélectionner une périodicité</option>
+						{% for type in types %}
+						<option value="{{ type.id }}" {% if time.type and time.type.id == type.id %}selected{% endif %}>{{ type.name }}</option>
+						{% endfor %}
+					</select>
+				</div>
+				<div class="col-md-6 mb-3 d-flex align-items-end">
+					<input type="hidden" name="_token" value="{{ csrf_token('evaluation_time_edit_' ~ time.id) }}">
+					<button type="submit" class="btn btn-success">Enregistrer</button>
+				</div>
 			</div>
-			<div class="mb-3">
-				<label for="type_id" class="form-label">Périodicité</label>
-				<select id="type_id" name="type_id" class="form-control" required>
-					{% for type in types %}
-					<option value="{{ type.id }}" {% if time.type and time.type.id == type.id %}selected{% endif %}>{{ type.name }}</option>
-					{% endfor %}
-				</select>
-			</div>
-			<input type="hidden" name="_token" value="{{ csrf_token('evaluation_time_edit_' ~ time.id) }}">
-			<button type="submit" class="btn btn-success">Enregistrer</button>
 		</form>
 	</div>
 </div>
+{% endblock %}
+
+{% block javascripts %}
+	{{ parent() }}
+	<script>
+		(function () {
+			// Force l'affichage de la valeur sélectionnée (par sécurité, même si
+			// l'attribut selected d'une option n'a pas été rendu ou interprété).
+			var frame = document.getElementById('frame_id');
+			var type = document.getElementById('type_id');
+			if (frame && frame.dataset.selected) {
+				frame.value = frame.dataset.selected;
+				if (window.jQuery) { jQuery(frame).trigger('change'); }
+			}
+			if (type && type.dataset.selected) {
+				type.value = type.dataset.selected;
+				if (window.jQuery) { jQuery(type).trigger('change'); }
+			}
+		})();
+	</script>
 {% endblock %}

@@ -105,7 +105,7 @@
 				<input type="text" name="name" class="form-control" placeholder="Nom (ex. Première séquence)" required>
 			</div>
 			<div class="col-md-3">
-				<select name="frame_id" class="form-control" required>
+				<select name="frame_id" class="form-control select2" required>
 					<option value="">Trimestre…</option>
 					{% for frame in frames %}
 					<option value="{{ frame.id }}">{{ frame.name }}</option>
@@ -113,7 +113,7 @@
 				</select>
 			</div>
 			<div class="col-md-3">
-				<select name="type_id" class="form-control" required>
+				<select name="type_id" class="form-control select2" required>
 					<option value="">Périodicité…</option>
 					{% for type in timeTypes %}
 					<option value="{{ type.id }}">{{ type.name }}</option>
