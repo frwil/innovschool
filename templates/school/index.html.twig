@@ -22,7 +22,7 @@
 				<th>Nom</th>
 				<th>Adresse</th>
 				<th>Date d'ajout</th>
-				{% if is_granted('ROLE_ADMIN') or is_granted('ROLE_SUPER_ADMIN') %}
+				{% if is_granted('perm', 'schools.delete') %}
 					<th>Actions</th>
 				{% endif %}
 			</tr>
@@ -35,7 +35,7 @@
 					</td>
 					<td>{{ school.address }}</td>
 					<td>{{ school.createdAt ? school.createdAt|date('d M Y') : '' }}</td>
-					{% if is_granted('ROLE_ADMIN') or is_granted('ROLE_SUPER_ADMIN') %}
+					{% if is_granted('perm', 'schools.delete') %}
 						<td>
 							<form method="post" action="{{ path('app_school_delete', {'id': school.id}) }}" onsubmit="return confirm('Voulez-vous vraiment supprimer cet établissement ?');">
 								<input type="hidden" name="_token" value="{{ csrf_token('delete' ~ school.id) }}">

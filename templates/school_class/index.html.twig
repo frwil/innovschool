@@ -48,6 +48,7 @@
 									<a href="{{ path('app_school_class_show', {'id': classe.id}) }}" class="btn btn-lg btn-primary">
 										<i class="fas fa-eye" title="Voir"></i>
 									</a>
+									{% if is_granted('perm', 'classes.edit') %}
 									<a href="{{ path('app_school_classes_edit', {'id': classe.id}) }}" class="btn btn-lg btn-secondary">
 										<i class="fas fa-pencil-alt" title="Modifier"></i>
 									</a>
@@ -57,6 +58,7 @@
 											<i class="fas fa-trash" title="Supprimer"></i>
 										</button>
 									</form>
+								{% endif %}
 								</td>
 							</tr>
 						{% endfor %}

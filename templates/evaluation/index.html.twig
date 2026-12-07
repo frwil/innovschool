@@ -683,6 +683,11 @@ endblock %} {% block stylesheets %}
 <script src="{{ asset('js/rowGroup.dataTables.js') }}"></script>
 <script>
   var modulesTable;
+
+  // Droits d'action : les boutons Modifier/Supprimer ne s'affichent que si le droit existe.
+  var canEvalEdit = {{ is_granted('perm', 'evaluations.edit') ? 'true' : 'false' }};
+  var canEvalDelete = {{ is_granted('perm', 'evaluations.delete') ? 'true' : 'false' }};
+  var canEvalReportCard = {{ is_granted('perm', 'evaluations.report_card') ? 'true' : 'false' }};
     $(document).ready(function () { // Initialisation de DataTable avec une source AJAX et rowGroup
       // Select2 dans la modal d'assignation de matière : initialisation à
       // l'ouverture (largeur réelle) + dropdownParent pour que le bloc
@@ -744,40 +749,15 @@ endblock %} {% block stylesheets %}
                   }
                 });
 
-                {% if (is_granted('ROLE_SUPER_ADMIN')) %}
-                // Si c'est le seul module, afficher les deux boutons
-                if (row.countModules === 1) {
-                  return `
-                    <button class="btn btn-sm btn-primary edit-module" data-id="${row.id}">Modifiers</button>
-                    <button class="btn btn-sm btn-danger delete-module" data-id="${row.id}">Supprimer</button>
-                `;
-                } else {
-                  return `
-                    <button class="btn btn-sm btn-primary edit-module" data-id="${row.id}">Modifier</button>
-                    <button class="btn btn-sm btn-danger delete-module" data-id="${row.id}">Supprimer</button>
-                `;
-                }
-                {% else %}
-// Si c'est le seul module, afficher les deux boutons
-              if(row.countModules === 1) {
-        return `
-                    <button class="btn btn-sm btn-primary edit-module" data-id="${row.id}">Modifiers</button>
-                    <button class="btn btn-sm btn-danger delete-module" data-id="${row.id}">Supprimer</button>
-                `;
-      } else {
-        return `
-                    <button class="btn btn-sm btn-primary edit-module" data-id="${row.id}">Modifier</button>
-                `;
-      }
-      {% endif %}
-    }
-
-
-            // Pour les autres modules, afficher les deux boutons
-            return `
-            <button class="btn btn-sm btn-primary edit-module" data-id="${row.id}">Modifier</button>
-            <button class="btn btn-sm btn-danger delete-module" data-id="${row.id}">Supprimer</button>
-        `;
+                render: function (data, type, row) {
+            var html = '';
+            if (canEvalEdit) {
+              html += `<button class="btn btn-sm btn-primary edit-module" data-id="${row.id}">Modifier</button> `;
+            }
+            if (canEvalDelete) {
+              html += `<button class="btn btn-sm btn-danger delete-module" data-id="${row.id}">Supprimer</button>`;
+            }
+            return html;
           },
     title: 'Actions'
         }
@@ -1024,21 +1004,19 @@ endblock %} {% block stylesheets %}
             data: 'evaluationFrameName'
           }, {
             data: 'evaluationTimeName'
-          }, {% if is_granted('ROLE_SUPER_ADMIN') %}
-    {
+          }, {
           data: null,
           render: function (data, type, row) {
-            return `
-                                    <button class="btn btn-sm btn-primary edit-evaluation" data-id="${row.id
-              }">Modifier</button>
-                                    <button class="btn btn-sm btn-danger delete-evaluation" data-id="${row.id
-              }">Supprimer</button>
-                                `;
+            var html = '';
+            if (canEvalEdit) {
+              html += `<button class="btn btn-sm btn-primary edit-evaluation" data-id="${row.id}">Modifier</button> `;
+            }
+            if (canEvalDelete) {
+              html += `<button class="btn btn-sm btn-danger delete-evaluation" data-id="${row.id}">Supprimer</button>`;
+            }
+            return html;
           }
         }
-    {% else %}
-    { data: null, render: function (data, type, row) { return ''; } }
-    {% endif %}
     ],
       responsive: true,
       language: {
@@ -1260,7 +1238,7 @@ endblock %} {% block stylesheets %}
         }, {
           data: null,
           render: function (data, type, row) {
-            return `<button class="btn btn-sm btn-danger delete-bareme" data-id="${row.id}">Supprimer</button>`;
+            return canEvalDelete ? `<button class="btn btn-sm btn-danger delete-bareme" data-id="${row.id}">Supprimer</button>` : '';
           },
           title: 'Actions'
         }
@@ -1319,9 +1297,9 @@ endblock %} {% block stylesheets %}
         <button class="btn btn-sm btn-primary do-reportcard-action" data-class-id="${row.id}" data-template-id="${row.templateId ?? ''}">Valider</button>
         
                         </div>
-                        <button class="btn btn-sm btn-danger delete-reportcard" data-id="${row.id}">
+                        ${canEvalReportCard ? `<button class="btn btn-sm btn-danger delete-reportcard" data-id="${row.id}">
                             Supprimer
-                        </button>
+                        </button>` : ''}
                     `;
           },
           title: 'Actions'
@@ -1597,22 +1575,26 @@ endblock %} {% block stylesheets %}
         { data: 'coefficient', title: 'Coefficient' },
         {
           data: 'null', title: 'Groupe', render: function (data, type, row) {
-            return row.group ? `${row.group}&nbsp;<button class="btn btn-sm btn-danger cancel-subject-group" style="padding:5px !important;font-size:10px !important" data-id="${row.id}" title="Annuler l'affectation à cette matière"><i class="fa fa-trash"></i></button>` : '';
+            return (row.group && canEvalEdit) ? `${row.group}&nbsp;<button class="btn btn-sm btn-danger cancel-subject-group" style="padding:5px !important;font-size:10px !important" data-id="${row.id}" title="Annuler l'affectation à cette matière"><i class="fa fa-trash"></i></button>` : (row.group || '');
           }
         },
         {
           data: 'null', title: 'Enseignant', render: function (data, type, row) {
-            return row.teacher ? `${row.teacher}&nbsp;<button class="btn btn-sm btn-danger cancel-subject-teacher" style="padding:5px !important;font-size:10px !important" data-id="${row.id}" title="Annuler l'affectation à cette matière"><i class="fa fa-trash"></i></button>` : '';
+            return (row.teacher && canEvalEdit) ? `${row.teacher}&nbsp;<button class="btn btn-sm btn-danger cancel-subject-teacher" style="padding:5px !important;font-size:10px !important" data-id="${row.id}" title="Annuler l'affectation à cette matière"><i class="fa fa-trash"></i></button>` : (row.teacher || '');
           }
         },
         { data: 'skills', title: 'Compétences' },
         {
           data: null,
           render: function (data, type, row) {
-            return `
-                    <button class="btn btn-sm btn-primary edit-subject" data-id="${row.id}" title="Modifier"><i class="fa fa-pencil-alt"></i></button>
-                    <button class="btn btn-sm btn-danger delete-subject" data-id="${row.id}" title="Supprimer"><i class="fa fa-trash"></i></button>
-                `;
+            var html = '';
+            if (canEvalEdit) {
+              html += `<button class="btn btn-sm btn-primary edit-subject" data-id="${row.id}" title="Modifier"><i class="fa fa-pencil-alt"></i></button> `;
+            }
+            if (canEvalDelete) {
+              html += `<button class="btn btn-sm btn-danger delete-subject" data-id="${row.id}" title="Supprimer"><i class="fa fa-trash"></i></button>`;
+            }
+            return html;
           },
           title: 'Actions'
         }
