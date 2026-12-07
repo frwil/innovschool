@@ -42,10 +42,20 @@ final class SchoolController extends AbstractController
     
     #[Route('/school',name: 'app_school_index', methods: ['GET'])]
     public function index(
-        SchoolRepository $schoolRepository
+        SchoolRepository $schoolRepository,
+        SessionInterface $session,
+        EntityManagerInterface $entityManager
     ): Response
     {
         $this->denyAccessUnlessGranted('perm', 'schools.view');
+
+        // Un non-superadmin ne voit que l'école de sa session en cours.
+        if (!in_array('ROLE_SUPER_ADMIN', $this->getUser()->getRoles(), true)) {
+            $currentSchool = $entityManager->getRepository(School::class)->find($session->get('school_id'));
+            return $this->render('school/index.html.twig', [
+                'schools' => $currentSchool ? [$currentSchool] : [],
+            ]);
+        }
 
         return $this->render('school/index.html.twig', [
             'schools' => $schoolRepository->findAll(),
@@ -138,6 +148,12 @@ final class SchoolController extends AbstractController
     {
         $this->denyAccessUnlessGranted('perm', 'schools.edit');
 
+        // Un non-superadmin ne peut opérer que sur l'école de sa session.
+        if (!in_array('ROLE_SUPER_ADMIN', $this->getUser()->getRoles(), true)
+            && $school->getId() !== (int) $session->get('school_id')) {
+            throw $this->createAccessDeniedException('Vous ne pouvez modifier que l\'école en cours.');
+        }
+
         $this->session=$session;
         $this->entityManager=$entityManager;
         $this->currentPeriod=$this->entityManager->getRepository(SchoolPeriod::class)->find($this->session->get('period_id'));
@@ -208,10 +224,22 @@ final class SchoolController extends AbstractController
         Request $request,
         School $school,
         EntityManagerInterface $entityManager,
-        OperationLogger $operationLogger // <-- Ajoute ceci
+        OperationLogger $operationLogger, // <-- Ajoute ceci
+        SessionInterface $session
     ): Response
     {
         $this->denyAccessUnlessGranted('perm', 'schools.delete');
+
+        // Un non-superadmin ne peut opérer que sur l'école de sa session.
+        if (!in_array('ROLE_SUPER_ADMIN', $this->getUser()->getRoles(), true)
+            && $school->getId() !== (int) $session->get('school_id')) {
+            throw $this->createAccessDeniedException('Vous ne pouvez supprimer que l\'école en cours.');
+        }
+
+        // Contexte pour le journal (le handler ne l'initialisait pas).
+        $this->entityManager = $entityManager;
+        $this->currentPeriod = $entityManager->getRepository(SchoolPeriod::class)->find($session->get('period_id'));
+        $this->currentSchool = $entityManager->getRepository(School::class)->find($session->get('school_id'));
 
         if ($this->isCsrfTokenValid('delete' . $school->getId(), $request->getPayload()->getString('_token'))) {
             $schoolId = $school->getId();
