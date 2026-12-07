@@ -2958,8 +2958,57 @@ class EvaluationController extends AbstractController
         ]);
     }
 
-    #[Route('/evaluation/reportcard-template/{id}', name: 'app_get_reportcard_template', methods: ['GET'])]
-    public function getReportCardTemplate(
+    /**
+     * Aperçu d'un modèle de bulletin avec des données factices : permet de
+     * voir à quoi ressemblera le bulletin avant de l'affecter à une classe
+     * ou à une école. Appelé par l'onglet « Type de bulletins » de la page
+     * de configuration des évaluations (le rendu est chargé dans une modale).
+     */
+    #[Route('/evaluation/reportcard-template/{id}/preview', name: 'app_reportcard_template_preview', methods: ['GET'])]
+    public function previewReportCardTemplate(int $id, EntityManagerInterface $entityManager): Response
+    {
+        $this->denyAccessUnlessGranted('perm', 'evaluations.view');
+
+        $template = $entityManager->getRepository(\App\Entity\ReportCardTemplate::class)->find($id);
+        if (!$template) {
+            throw $this->createNotFoundException('Modèle de bulletin introuvable.');
+        }
+
+        $baremes = $template->getEvaluationAppreciationTemplate()
+            ? $template->getEvaluationAppreciationTemplate()->getBaremes()
+            : [];
+
+        // Données factices représentatives (élève, matières, notes).
+        $mockStudent = [
+            'name' => 'ÉLÈVE EXEMPLE Jean-Marc',
+            'registrationNumber' => 'MOCK-2025-001',
+            'birthDate' => '01/01/2010',
+            'birthPlace' => 'Yaoundé',
+            'class' => 'Sixième A',
+            'year' => '2025/2026',
+            'rank' => '—',
+            'teacher' => 'Enseignant(e) principal(e) : MOCK PROFESSEUR',
+        ];
+        $mockSubjects = [
+            ['name' => 'FRANÇAIS', 'coefficient' => 3, 'seq1' => 12.5, 'seq2' => 14.0, 'average' => 13.25],
+            ['name' => 'MATHÉMATIQUES', 'coefficient' => 3, 'seq1' => 15.0, 'seq2' => 16.5, 'average' => 15.75],
+            ['name' => 'ANGLAIS', 'coefficient' => 2, 'seq1' => 11.0, 'seq2' => 12.0, 'average' => 11.50],
+            ['name' => 'HISTOIRE-GÉOGRAPHIE', 'coefficient' => 2, 'seq1' => 13.0, 'seq2' => 14.5, 'average' => 13.75],
+            ['name' => 'SVT', 'coefficient' => 2, 'seq1' => 10.5, 'seq2' => 11.5, 'average' => 11.00],
+            ['name' => 'EPS', 'coefficient' => 1, 'seq1' => 17.0, 'seq2' => 18.0, 'average' => 17.50],
+        ];
+        $mockAverage = 13.79;
+
+        return $this->render('evaluation/report_card_preview.html.twig', [
+            'template' => $template,
+            'baremes' => $baremes,
+            'mockStudent' => $mockStudent,
+            'mockSubjects' => $mockSubjects,
+            'mockAverage' => $mockAverage,
+        ]);
+    }
+
+    #[Route('/evaluation/reportcard-template/{id}', name: 'app_get_reportcard_template', methods: ['GET'])]    public function getReportCardTemplate(
         int $id,
         EntityManagerInterface $entityManager
     ): JsonResponse {

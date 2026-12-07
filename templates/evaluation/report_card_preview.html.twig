@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Aperçu — Modèle {{ template.name }}</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 0;
+            padding: 16px;
+            background: #f4f6f9;
+            color: #343232;
+            font-size: 13px;
+        }
+        .bulletin {
+            max-width: 780px;
+            margin: 0 auto;
+            background: #fff;
+            border: 1px solid #343232;
+            padding: 12px;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 10px;
+        }
+        td, th {
+            border: 1px solid #343232;
+            padding: 6px;
+            vertical-align: top;
+            text-align: left;
+        }
+        .motto {
+            text-align: center;
+            font-weight: bold;
+            font-size: 11px;
+        }
+        .title {
+            text-align: center;
+            font-weight: bold;
+            font-size: 15px;
+            letter-spacing: 1px;
+            margin: 6px 0;
+        }
+        .center { text-align: center; }
+        .right { text-align: right; }
+        .mock-badge {
+            display: inline-block;
+            background: #fde047;
+            border: 1px solid #b45309;
+            color: #78350f;
+            border-radius: 4px;
+            padding: 2px 8px;
+            font-size: 11px;
+            font-weight: bold;
+            margin-bottom: 8px;
+        }
+        .muted { color: #6b7280; font-size: 11px; }
+    </style>
+</head>
+<body>
+    <span class="mock-badge">Aperçu — données factices</span>
+
+    <div class="bulletin">
+        {# ── En-tête du modèle ───────────────────────────────────────── #}
+        {% if template.headerLeft or template.headerRight %}
+        <table>
+            <tr>
+                <td class="center" style="width:50%;">
+                    {{ template.headerLeft|default('&nbsp;')|raw }}
+                </td>
+                <td class="center" style="width:50%;">
+                    {{ template.headerRight|default('&nbsp;')|raw }}
+                </td>
+            </tr>
+        </table>
+        {% endif %}
+
+        {% if template.nationalMottoLeft or template.nationalMottoRight %}
+        <table>
+            <tr>
+                <td class="motto" style="width:50%;">{{ template.nationalMottoLeft|default('&nbsp;') }}</td>
+                <td class="motto" style="width:50%;">{{ template.nationalMottoRight|default('&nbsp;') }}</td>
+            </tr>
+        </table>
+        {% endif %}
+
+        {% if template.additionalHeaderLeft or template.additionalHeaderRight %}
+        <table>
+            <tr>
+                <td class="center" style="width:50%;">
+                    {{ template.additionalHeaderLeft|default('&nbsp;')|raw }}
+                </td>
+                <td class="center" style="width:50%;">
+                    {{ template.additionalHeaderRight|default('&nbsp;')|raw }}
+                </td>
+            </tr>
+        </table>
+        {% endif %}
+
+        {% if template.headerTitle %}
+        <div class="title">{{ template.headerTitle }}</div>
+        {% else %}
+        <div class="title">BULLETIN DE NOTES</div>
+        {% endif %}
+
+        {# ── Informations élève (factices) ────────────────────────────── #}
+        <table>
+            <tr>
+                <td style="width:18%;" class="center">
+                    <div style="width:80px;height:100px;border:1px solid #343232;margin:0 auto;display:flex;align-items:center;justify-content:center;" class="muted">Photo</div>
+                </td>
+                <td>
+                    <table style="border:none;margin:0;">
+                        <tr><td style="border:none;"><strong>Nom et prénom :</strong> {{ mockStudent.name }}</td></tr>
+                        <tr><td style="border:none;"><strong>Matricule :</strong> {{ mockStudent.registrationNumber }}</td></tr>
+                        <tr><td style="border:none;"><strong>Né(e) le :</strong> {{ mockStudent.birthDate }} &nbsp; <strong>à :</strong> {{ mockStudent.birthPlace }}</td></tr>
+                        <tr><td style="border:none;"><strong>Classe :</strong> {{ mockStudent.class }} &nbsp; <strong>Année scolaire :</strong> {{ mockStudent.year }}</td></tr>
+                    </table>
+                </td>
+                <td style="width:25%;">
+                    <table style="border:none;margin:0;">
+                        <tr><td style="border:none;"><strong>Effectif :</strong> 25</td></tr>
+                        <tr><td style="border:none;"><strong>Rang :</strong> {{ mockStudent.rank }}</td></tr>
+                        <tr><td style="border:none;"><strong>Moyenne :</strong> {{ mockAverage }}</td></tr>
+                    </table>
+                </td>
+            </tr>
+            <tr>
+                <td colspan="3" class="muted">{{ mockStudent.teacher }}</td>
+            </tr>
+        </table>
+
+        {# ── Notes (factices) ─────────────────────────────────────────── #}
+        <table>
+            <thead>
+                <tr>
+                    <th>Matière</th>
+                    <th class="center">Coef.</th>
+                    <th class="center">SEQ 1</th>
+                    <th class="center">SEQ 2</th>
+                    <th class="center">Moyenne</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for subject in mockSubjects %}
+                <tr>
+                    <td>{{ subject.name }}</td>
+                    <td class="center">{{ subject.coefficient }}</td>
+                    <td class="center">{{ subject.seq1 }}</td>
+                    <td class="center">{{ subject.seq2 }}</td>
+                    <td class="center">{{ subject.average }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+
+        {# ── Échelle d'appréciation du modèle ──────────────────────────── #}
+        {% if baremes|length > 0 %}
+        <table>
+            <thead>
+                <tr>
+                    <th colspan="2">Échelle d'appréciation ({{ template.evaluationAppreciationTemplate.name|default('modèle lié') }})</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for bareme in baremes %}
+                <tr>
+                    <td class="center" style="width:40%;">{{ bareme.evaluationAppreciationMaxNote }} / 20 &nbsp;→&nbsp; <strong>{{ bareme.evaluationAppreciationValue }}</strong></td>
+                    <td>{{ bareme.evaluationAppreciationFullValue }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+        <p class="muted">Aucun modèle d'appréciation n'est lié à ce modèle de bulletin.</p>
+        {% endif %}
+
+        {# ── Valeurs de l'établissement ───────────────────────────────── #}
+        {% if template.schoolValuesLeft or template.schoolValuesRight %}
+        <table>
+            <tr>
+                <td style="width:50%;">{{ template.schoolValuesLeft|default('&nbsp;')|raw }}</td>
+                <td style="width:50%;">{{ template.schoolValuesRight|default('&nbsp;')|raw }}</td>
+            </tr>
+        </table>
+        {% endif %}
+    </div>
+
+    <p class="muted center" style="text-align:center;">
+        Modèle « {{ template.name }} »{% if template.description %} — {{ template.description }}{% endif %}.
+        Les noms, notes et effectifs affichés sont fictifs.
+    </p>
+</body>
+</html>
