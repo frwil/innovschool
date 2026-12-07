@@ -512,6 +512,14 @@
 									</a>
 								</li>
 								{% endif %}
+								{% if is_granted('perm', 'evaluation_times.view') %}
+								<li class="nav-item">
+									<a data-turbo="false" href="{{ path('app_evaluation_time_index') }}" class="nav-link">
+										<i class="fas fa-angle-right"></i>
+										<span>Types &amp; sous-périodes</span>
+									</a>
+								</li>
+								{% endif %}
 								{% if is_granted('perm', 'evaluations.view') %}
 								<li class="nav-item">
 									<a data-turbo="false" href="{{ path('app_evaluation_bordereau') }}"

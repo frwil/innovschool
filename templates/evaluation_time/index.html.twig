@@ -1,0 +1,131 @@
+{% extends 'base.up.html.twig' %}
+
+{% block title %}Types &amp; sous-périodes d'évaluation
+{% endblock %}
+
+{% block body %}
+<div class="three">
+	<h1>Types &amp; sous-périodes d'évaluation</h1>
+</div>
+
+{% for label, messages in app.flashes %}
+	{% for message in messages %}
+		<div class="alert alert-{{ label }} alert-dismissible fade show" role="alert">
+			{{ message }}
+			<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Fermer"></button>
+		</div>
+	{% endfor %}
+{% endfor %}
+
+{# ── Types de périodicité ────────────────────────────────────────────── #}
+<div class="card mb-4" id="time-types">
+	<div class="card-header"><strong>Types de périodicité</strong></div>
+	<div class="card-body">
+		<table class="table table-striped">
+			<thead>
+				<tr><th>#</th><th>Nom</th><th>Nb sous-périodes</th><th>Actions</th></tr>
+			</thead>
+			<tbody>
+				{% for type in timeTypes %}
+				<tr>
+					<td>{{ type.id }}</td>
+					<td>{{ type.name }}</td>
+					<td>{{ type.evaluationTimes|length }}</td>
+					<td>
+						{% if is_granted('perm', 'evaluation_times.delete') %}
+						<form method="post" action="{{ path('app_evaluation_time_type_delete', {'id': type.id}) }}" class="d-inline"
+							onsubmit="return confirm('Supprimer ce type de périodicité ?');">
+							<input type="hidden" name="_token" value="{{ csrf_token('evaluation_time_type_delete_' ~ type.id) }}">
+							<button type="submit" class="btn btn-sm btn-danger" title="Supprimer">
+								<i class="fas fa-trash"></i>
+							</button>
+						</form>
+						{% endif %}
+					</td>
+				</tr>
+				{% else %}
+				<tr><td colspan="4" class="text-muted">Aucun type de périodicité.</td></tr>
+				{% endfor %}
+			</tbody>
+		</table>
+		{% if is_granted('perm', 'evaluation_times.create') %}
+		<form method="post" action="{{ path('app_evaluation_time_type_new') }}" class="row g-2">
+			<div class="col-md-6">
+				<input type="text" name="name" class="form-control" placeholder="Nom du type (ex. Séquentiel)" required>
+			</div>
+			<div class="col-md-2">
+				<input type="hidden" name="_token" value="{{ csrf_token('evaluation_time_type_new') }}">
+				<button type="submit" class="btn btn-success w-100">Ajouter le type</button>
+			</div>
+		</form>
+		{% endif %}
+	</div>
+</div>
+
+{# ── Sous-périodes d'évaluation (séquences) ──────────────────────────── #}
+<div class="card mb-4" id="times">
+	<div class="card-header"><strong>Sous-périodes d'évaluation (séquences)</strong></div>
+	<div class="card-body">
+		<table class="table table-striped">
+			<thead>
+				<tr><th>#</th><th>Nom</th><th>Trimestre</th><th>Périodicité</th><th>Actions</th></tr>
+			</thead>
+			<tbody>
+				{% for time in times %}
+				<tr>
+					<td>{{ time.id }}</td>
+					<td>{{ time.name }}</td>
+					<td>{{ time.evaluationFrame ? time.evaluationFrame.name : '—' }}</td>
+					<td>{{ time.type ? time.type.name : '—' }}</td>
+					<td>
+						{% if is_granted('perm', 'evaluation_times.edit') %}
+						<a href="{{ path('app_evaluation_time_edit', {'id': time.id}) }}" class="btn btn-sm btn-secondary" title="Modifier">
+							<i class="fas fa-pencil-alt"></i>
+						</a>
+						{% endif %}
+						{% if is_granted('perm', 'evaluation_times.delete') %}
+						<form method="post" action="{{ path('app_evaluation_time_delete', {'id': time.id}) }}" class="d-inline"
+							onsubmit="return confirm('Supprimer cette sous-période ?');">
+							<input type="hidden" name="_token" value="{{ csrf_token('evaluation_time_delete_' ~ time.id) }}">
+							<button type="submit" class="btn btn-sm btn-danger" title="Supprimer">
+								<i class="fas fa-trash"></i>
+							</button>
+						</form>
+						{% endif %}
+					</td>
+				</tr>
+				{% else %}
+				<tr><td colspan="5" class="text-muted">Aucune sous-période d'évaluation.</td></tr>
+				{% endfor %}
+			</tbody>
+		</table>
+		{% if is_granted('perm', 'evaluation_times.create') %}
+		<form method="post" action="{{ path('app_evaluation_time_new') }}" class="row g-2">
+			<div class="col-md-4">
+				<input type="text" name="name" class="form-control" placeholder="Nom (ex. Première séquence)" required>
+			</div>
+			<div class="col-md-3">
+				<select name="frame_id" class="form-control" required>
+					<option value="">Trimestre…</option>
+					{% for frame in frames %}
+					<option value="{{ frame.id }}">{{ frame.name }}</option>
+					{% endfor %}
+				</select>
+			</div>
+			<div class="col-md-3">
+				<select name="type_id" class="form-control" required>
+					<option value="">Périodicité…</option>
+					{% for type in timeTypes %}
+					<option value="{{ type.id }}">{{ type.name }}</option>
+					{% endfor %}
+				</select>
+			</div>
+			<div class="col-md-2">
+				<input type="hidden" name="_token" value="{{ csrf_token('evaluation_time_new') }}">
+				<button type="submit" class="btn btn-success w-100">Ajouter</button>
+			</div>
+		</form>
+		{% endif %}
+	</div>
+</div>
+{% endblock %}

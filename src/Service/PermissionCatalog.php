@@ -83,6 +83,12 @@ final class PermissionCatalog
             'evaluations.templates' => 'Gérer les modèles d\'appréciation et barèmes',
             'evaluations.report_card' => 'Gérer les modèles de bulletins',
         ],
+        'evaluation_times' => [
+            'evaluation_times.view' => 'Voir les types et sous-périodes d\'évaluation',
+            'evaluation_times.create' => 'Créer des types et sous-périodes d\'évaluation',
+            'evaluation_times.edit' => 'Modifier les sous-périodes d\'évaluation',
+            'evaluation_times.delete' => 'Supprimer des types et sous-périodes d\'évaluation',
+        ],
         'presence' => [
             'presence.view' => 'Voir les présences',
             'presence.save' => 'Pointer et modifier les présences',
@@ -159,6 +165,7 @@ final class PermissionCatalog
         'study_levels' => 'Niveaux d\'études',
         'subjects' => 'Matières',
         'evaluations' => 'Évaluations',
+        'evaluation_times' => 'Types & sous-périodes d\'évaluation',
         'presence' => 'Présences',
         'discipline' => 'Discipline',
         'bulletins' => 'Bulletins',
@@ -187,7 +194,7 @@ final class PermissionCatalog
         'menu.admission' => ['admission.view', 'admission.reports', 'admission.finance', 'payments.view'],
         'menu.registration_card' => ['registration_card.view', 'registration_card.configure'],
         'menu.timetable' => ['timetable.view'],
-        'menu.scolarite' => ['evaluations.view', 'evaluations.save', 'presence.view', 'discipline.view', 'bulletins.view'],
+        'menu.scolarite' => ['evaluations.view', 'evaluations.save', 'presence.view', 'discipline.view', 'bulletins.view', 'evaluation_times.view'],
         'menu.update' => ['update.view', 'modules.manage'],
     ];
 

@@ -1,0 +1,49 @@
+{% extends 'base.up.html.twig' %}
+
+{% block title %}Modifier la sous-période d'évaluation
+{% endblock %}
+
+{% block body %}
+<div class="three">
+	<h1>Modifier la sous-période d'évaluation</h1>
+</div>
+
+{% for label, messages in app.flashes %}
+	{% for message in messages %}
+		<div class="alert alert-{{ label }} alert-dismissible fade show" role="alert">
+			{{ message }}
+			<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Fermer"></button>
+		</div>
+	{% endfor %}
+{% endfor %}
+
+<div class="card">
+	<div class="card-body">
+		<a class="btn btn-lg btn-dark mb-3" href="{{ path('app_evaluation_time_index') }}">Retour</a>
+		<form method="post" action="{{ path('app_evaluation_time_edit', {'id': time.id}) }}">
+			<div class="mb-3">
+				<label for="name" class="form-label">Nom</label>
+				<input type="text" id="name" name="name" class="form-control" value="{{ time.name }}" required>
+			</div>
+			<div class="mb-3">
+				<label for="frame_id" class="form-label">Trimestre</label>
+				<select id="frame_id" name="frame_id" class="form-control" required>
+					{% for frame in frames %}
+					<option value="{{ frame.id }}" {% if time.evaluationFrame and time.evaluationFrame.id == frame.id %}selected{% endif %}>{{ frame.name }}</option>
+					{% endfor %}
+				</select>
+			</div>
+			<div class="mb-3">
+				<label for="type_id" class="form-label">Périodicité</label>
+				<select id="type_id" name="type_id" class="form-control" required>
+					{% for type in types %}
+					<option value="{{ type.id }}" {% if time.type and time.type.id == type.id %}selected{% endif %}>{{ type.name }}</option>
+					{% endfor %}
+				</select>
+			</div>
+			<input type="hidden" name="_token" value="{{ csrf_token('evaluation_time_edit_' ~ time.id) }}">
+			<button type="submit" class="btn btn-success">Enregistrer</button>
+		</form>
+	</div>
+</div>
+{% endblock %}
