@@ -138,23 +138,25 @@
 	{{ parent() }}
 	<script>
 		(function () {
-			if (!window.jQuery || !jQuery.fn.DataTable) {
-				return;
-			}
-			var lang = { url: "{{ asset('i18n/fr-FR.json') }}" };
-			jQuery('#time-types-table').DataTable({
-				language: lang,
-				paging: false,
-				searching: true,
-				ordering: true,
-				columnDefs: [{ orderable: false, targets: 3 }]
-			});
-			jQuery('#times-table').DataTable({
-				language: lang,
-				paging: true,
-				searching: true,
-				ordering: true,
-				columnDefs: [{ orderable: false, targets: 5 }]
+			jQuery(function () {
+				if (!jQuery.fn.DataTable) {
+					return;
+				}
+				var lang = { url: "{{ asset('i18n/fr-FR.json') }}" };
+				jQuery('#time-types-table').DataTable({
+					language: lang,
+					paging: false,
+					searching: true,
+					ordering: true,
+					columnDefs: [{ orderable: false, targets: 3 }]
+				});
+				jQuery('#times-table').DataTable({
+					language: lang,
+					paging: true,
+					searching: true,
+					ordering: true,
+					columnDefs: [{ orderable: false, targets: 5 }]
+				});
 			});
 		})();
 	</script>

@@ -69,18 +69,20 @@
 	{{ parent() }}
 	<script>
 		(function () {
-			// Force l'affichage de la valeur sélectionnée (par sécurité, même si
-			// l'attribut selected d'une option n'a pas été rendu ou interprété).
-			var frame = document.getElementById('frame_id');
-			var type = document.getElementById('type_id');
-			if (frame && frame.dataset.selected) {
-				frame.value = frame.dataset.selected;
-				if (window.jQuery) { jQuery(frame).trigger('change'); }
-			}
-			if (type && type.dataset.selected) {
-				type.value = type.dataset.selected;
-				if (window.jQuery) { jQuery(type).trigger('change'); }
-			}
+			jQuery(function () {
+				// Force l'affichage de la valeur sélectionnée (par sécurité, même si
+				// l'attribut selected d'une option n'a pas été rendu ou interprété).
+				var frame = document.getElementById('frame_id');
+				var type = document.getElementById('type_id');
+				if (frame && frame.dataset.selected) {
+					frame.value = frame.dataset.selected;
+					if (window.jQuery) { jQuery(frame).trigger('change'); }
+				}
+				if (type && type.dataset.selected) {
+					type.value = type.dataset.selected;
+					if (window.jQuery) { jQuery(type).trigger('change'); }
+				}
+			});
 		})();
 	</script>
 {% endblock %}
