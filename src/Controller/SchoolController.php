@@ -62,7 +62,7 @@ final class SchoolController extends AbstractController
         ]);
     }
 
-    #[Route('/new', name: 'app_school_new', methods: ['GET', 'POST'])]
+    #[Route('/school/new', name: 'app_school_new', methods: ['GET', 'POST'])]
     public function new(
         Request $request,
         EntityManagerInterface $entityManager,
@@ -143,7 +143,7 @@ final class SchoolController extends AbstractController
     }
 
    
-    #[Route('/{id}/edit', name: 'app_school_edit', methods: ['GET', 'POST'])]
+    #[Route('/school/{id}/edit', name: 'app_school_edit', methods: ['GET', 'POST'])]
     public function edit(Request $request, School $school, EntityManagerInterface $entityManager,ImageOptimizer $imageOptimizer, \App\Service\OperationLogger $operationLogger,SessionInterface $session): Response
     {
         $this->denyAccessUnlessGranted('perm', 'schools.edit');
@@ -228,7 +228,7 @@ final class SchoolController extends AbstractController
         ]);
     }
 
-     #[Route('/{id}/delete', name: 'app_school_delete', methods: ['POST'])]
+     #[Route('/school/{id}/delete', name: 'app_school_delete', methods: ['POST'])]
     public function delete(
         Request $request,
         School $school,
