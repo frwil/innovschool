@@ -1307,7 +1307,12 @@ final class SchoolClassPeriodController extends AbstractController
         $skills = $request->request->get('skills');
         $assignTeacherMethod = $request->request->get('assignTeacherMethod');
 
-        $subjectAssignment->setCoefficient($coefficient);
+        // Le coefficient n'est modifié que s'il est fourni (sinon on conserve
+        // l'existant — une mise à jour partielle, ex. enseignant seul, ne doit
+        // pas écraser le coefficient avec null).
+        if ($coefficient !== null && $coefficient !== '') {
+            $subjectAssignment->setCoefficient((int) $coefficient);
+        }
 
         // Si group et teacher sont des entités, il faut les rechercher par leur ID ou nom
         if ($request->request->has('group')) {
