@@ -37,17 +37,22 @@
 			</div>
 		</div>
 		<div class="col-md-6">
-			<div class="mb-3">
+			<div class="mb-3" id="class-count-group">
 				<label for="class_count" class="form-label">Nombre de classes à créer</label>
 				<input type="number" id="class_count" name="class_count" class="form-control" min="1" value="1"
 					required>
 			</div>
 			<div class="mb-3">
 				<label for="numbering_type" class="form-label">Type de numérotation</label>
-				<select id="numbering_type" name="numbering_type" class="form-select select2" required>
+				<select id="numbering_type" name="numbering_type" class="form-select select2">
+					<option value="">Sans numérotation (nom libre)</option>
 					<option value="numeric">1, 2, 3, ...</option>
 					<option value="alpha">A, B, C, ...</option>
 				</select>
+			</div>
+			<div class="mb-3" id="free-name-group" style="display: none;">
+				<label for="free_name" class="form-label">Nom de la classe</label>
+				<input type="text" id="free_name" name="name" class="form-control" placeholder="Ex. 4eme ESP">
 			</div>
 		</div>
 	</div>
@@ -56,6 +61,18 @@
 </form>
 
 <script>
+	// Bascule numérotation / nom libre : le serveur attend « name » sans
+	// numérotation, « class_count » avec.
+	function toggleNumberingFields() {
+		var free = $('#numbering_type').val() === '';
+		$('#class-count-group').toggle(!free);
+		$('#free-name-group').toggle(free);
+		$('#class_count').prop('required', !free);
+		$('#free_name').prop('required', free);
+	}
+	$('#numbering_type').on('change', toggleNumberingFields);
+	toggleNumberingFields();
+
 	$('#section').on('change', function () {
 		var sectionId = $(this).val();
 		var $categorySelect = $('#section_category');
