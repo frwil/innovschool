@@ -59,6 +59,9 @@ final class EvaluationTimeController extends AbstractController
 
         $type = (new SchoolEvaluationTimeType())->setName($name);
         $type->setCreatedAt();
+        // updated_at est NOT NULL en base mais n'est renseigné que par le hook
+        // PreUpdate (jamais à l'insertion) : on le fixe explicitement.
+        $type->setUpdatedAt();
         $entityManager->persist($type);
         try {
             $entityManager->flush();
