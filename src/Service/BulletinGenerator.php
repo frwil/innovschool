@@ -775,7 +775,10 @@ class BulletinGenerator
             }
 
 
-            $reportCard = $class->getReportCardTemplate();
+            // Modèle du bulletin : celui de la classe, sinon celui par défaut
+            // de l'établissement.
+            $reportCard = $class->getReportCardTemplate()
+                ?: ($currentSchool ? $currentSchool->getReportCardTemplate() : null);
             $html = '<div class="row bulletin-header">
             <div class="col-md-5 text-center" style="font-size: 0.9em;">
                 <p>' . ($reportCard ? $reportCard->getHeaderLeft() : '') . '</p>
@@ -1214,7 +1217,10 @@ class BulletinGenerator
             }
             $evaluationColumns = 4; // Note, Barème, Moyenne, Appréciation
 
-            $reportCard = $class->getReportCardTemplate();
+            // Modèle du bulletin : celui de la classe, sinon celui par défaut
+            // de l'établissement.
+            $reportCard = $class->getReportCardTemplate()
+                ?: ($currentSchool ? $currentSchool->getReportCardTemplate() : null);
             $html = '<div class="row bulletin-header">
             <div class="col-5 text-center" style="font-size: 0.9em;">
                 <p>' . ($reportCard ? $reportCard->getHeaderLeft() : '') . '</p>

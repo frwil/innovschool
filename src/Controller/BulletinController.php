@@ -12,8 +12,10 @@ use App\Service\BulletinRenderService;
 use App\Service\BulletinContextService;
 use App\Service\BulletinProgressService;
 use App\Service\BulletinGenerationService;
+use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpFoundation\Session\SessionInterface;
 use App\Message\GenerateAllBulletinsPdfMessage;
 use Symfony\Component\Routing\Annotation\Route;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -37,7 +39,7 @@ class BulletinController extends AbstractController
     }
 
     #[Route('/bulletins', name: 'app_bulletins')]
-    public function index(): Response
+    public function index(SessionInterface $session, EntityManagerInterface $entityManager): Response
     {
         // NB : un subject string de #[IsGranted] serait lu comme un nom
         // d'argument de contrôleur (Symfony 6.4) → check en corps de méthode.
@@ -47,9 +49,14 @@ class BulletinController extends AbstractController
         $sections = $this->dataService->getSections($this->getUser());
         $templates = $this->dataService->getTemplates();
 
+        // Modèle par défaut de l'établissement (présélection à l'impression).
+        $school = $entityManager->getRepository(\App\Entity\School::class)->find($session->get('school_id'));
+        $schoolTemplateId = $school && $school->getReportCardTemplate() ? $school->getReportCardTemplate()->getId() : null;
+
         return $this->render('evaluation/bulletin.index.html.twig', [
             'sections' => $sections,
             'templates' => $templates,
+            'schoolTemplateId' => $schoolTemplateId,
         ]);
     }
 

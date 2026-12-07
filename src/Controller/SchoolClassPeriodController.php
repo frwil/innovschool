@@ -365,6 +365,7 @@ final class SchoolClassPeriodController extends AbstractController
             $data[] = [
                 'id' => $class->getId(),
                 'name' => $class->getClassOccurence()->getName(),
+                'reportCardTemplateId' => $class->getReportCardTemplate() ? $class->getReportCardTemplate()->getId() : null,
             ];
         }
 

@@ -1071,7 +1071,13 @@ class EvaluationController extends AbstractController
         // Taux de complétion par élève pour chaque période
         $completionRatesByPeriod = [];
 
-        $bType = $class->getReportCardTemplate() ? $class->getReportCardTemplate()->getName() : 'D';
+        // Modèle du bordereau : celui de la classe, sinon celui par défaut de
+        // l'établissement, sinon D.
+        $bType = $class->getReportCardTemplate()
+            ? $class->getReportCardTemplate()->getName()
+            : ($this->currentSchool && $this->currentSchool->getReportCardTemplate()
+                ? $this->currentSchool->getReportCardTemplate()->getName()
+                : 'D');
         $coefUsed = $bType == 'D' ? false : true;
 
         // Récupérer les évaluations pour chaque sous-période

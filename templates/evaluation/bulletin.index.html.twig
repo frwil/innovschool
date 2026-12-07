@@ -667,7 +667,7 @@ Bulletins de notes
                     success: function (data) {
                         $classSelect.html('<option value="">Sélectionnez une classe</option>');
                         data.forEach(cls => {
-                            $classSelect.append(`<option value="${cls.id}">${cls.name}</option>`);
+                            $classSelect.append(`<option value="${cls.id}" data-template="${cls.reportCardTemplateId ?? ''}">${cls.name}</option>`);
                         });
                         $classSelect.prop('disabled', false);
                     },
@@ -683,6 +683,14 @@ Bulletins de notes
         // Charger les périodicités en fonction du type de bulletin et de la classe
         $bulletinTypeSelect.on('change', updatePeriodicity);
         $classSelect.on('change', updatePeriodicity);
+        $classSelect.on('change', function () {
+            // Présélection du modèle : celui de la classe, sinon celui de l'établissement.
+            var opt = $classSelect.find('option:selected');
+            var classTemplate = opt.data('template');
+            var defaultTemplate = {{ schoolTemplateId ?? 'null' }};
+            var templateId = classTemplate || defaultTemplate;
+            $templateSelect.val(templateId ? String(templateId) : '').trigger('change');
+        });
 
         function updatePeriodicity() {
             const bulletinType = $bulletinTypeSelect.val();
