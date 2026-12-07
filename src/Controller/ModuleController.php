@@ -27,7 +27,7 @@ class ModuleController extends AbstractController
     #[Route('/', name: 'index')]
     public function index(EntityManagerInterface $em): Response
     {
-        $this->denyAccessUnlessGranted('ROLE_SUPER_ADMIN');
+        $this->denyAccessUnlessGranted('perm', 'modules.manage');
         $modules = $em->getRepository(Module::class)->findAll();
         return $this->render('module/index.html.twig', [
             'modules' => $modules,
@@ -37,7 +37,7 @@ class ModuleController extends AbstractController
     #[Route('/toggle/{name}', name: 'toggle', methods: ['POST'])]
     public function toggle(string $name, EntityManagerInterface $em): Response
     {
-        $this->denyAccessUnlessGranted('ROLE_SUPER_ADMIN');
+        $this->denyAccessUnlessGranted('perm', 'modules.manage');
         $module = $em->getRepository(Module::class)->find($name);
         if (!$module) {
             throw $this->createNotFoundException('Module non trouvé');

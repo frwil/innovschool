@@ -37,7 +37,8 @@ final class UpdateController extends AbstractController
     #[Route('/update-core', name: 'app_update_update_core')]
     public function updateCore(KernelInterface $kernel, UpdateService $updateService, ParameterBagInterface $params): Response
     {
-        $this->denyAccessUnlessGranted('ROLE_SUPER_ADMIN');
+        // system.update est réservé au superadmin par le seed (ADMIN_EXCLUDED) :
+        // le droit spécifique suffit, le check de rôle fait doublon.
         $this->denyAccessUnlessGranted('perm', 'system.update');
 
         $projectDir = $kernel->getProjectDir();
