@@ -5,7 +5,10 @@ namespace App\Service;
 use App\Contract\DefaultDataTitle;
 use App\Entity\Classe;
 use App\Entity\CoreUpdate;
+use App\Entity\EvaluationAppreciationBareme;
+use App\Entity\EvaluationAppreciationTemplate;
 use App\Entity\Module;
+use App\Entity\ReportCardTemplate;
 use App\Entity\SchoolEvaluationFrame;
 use App\Entity\SchoolEvaluationTime;
 use App\Entity\SectionCategorySubject;
@@ -92,6 +95,10 @@ class ReferenceDataSeeder
             $message[] = 'Cadres d\'évaluation';
         }
 
+        // Modèles d'appréciation + barèmes + modèles de bulletins (A, B, C, D) :
+        // données de référence de l'installation (idempotent par nom).
+        $this->seedAppreciationsAndReportCards($message);
+
         // Séquences d'évaluation (14)
         if ($this->entityManager->getRepository(SchoolEvaluationTime::class)->count([]) === 0) {
             for ($i = 1; $i <= 14; $i++) {
@@ -108,8 +115,106 @@ class ReferenceDataSeeder
         return $message;
     }
 
-    private function sequenceName(int $i): string
+    /**
+     * Modèles d'appréciation (avec leurs barèmes) et modèles de bulletins
+     * A/B/C/D — données de référence créées à l'installation, idempotentes
+     * par nom.
+     *
+     * @param list<string> $message
+     */
+    private function seedAppreciationsAndReportCards(array &$message): void
     {
+        $apprRepo = $this->entityManager->getRepository(EvaluationAppreciationTemplate::class);
+        $apprByName = [];
+        foreach ([
+            ['name' => 'modèle APC Primaire', 'enabled' => true],
+            ['name' => 'modèle Secondaire', 'enabled' => false],
+        ] as $item) {
+            $template = $apprRepo->findOneBy(['name' => $item['name']]);
+            if ($template === null) {
+                $template = (new EvaluationAppreciationTemplate())
+                    ->setName($item['name'])
+                    ->setEnabled($item['enabled']);
+                $this->entityManager->persist($template);
+            }
+            $apprByName[$item['name']] = $template;
+        }
+        $this->entityManager->flush();
+
+        $baremeRepo = $this->entityManager->getRepository(EvaluationAppreciationBareme::class);
+        $baremes = [
+            'modèle APC Primaire' => [
+                [11, 'NA', 'NON ACQUIS'],
+                [15, 'ECA', 'EN COURS D\'ACQUISITION'],
+                [17, 'A', 'ACQUIS'],
+                [20, 'A+', 'EXPERT'],
+            ],
+            'modèle Secondaire' => [
+                [10, 'D', 'CNA (COMPETENCES NON ACQUISES)'],
+                [12, 'C', 'CMA (COMPETENCES MOYENNEMENT ACQUISES)'],
+                [14, 'C+', 'CA (COMPETENCES ACQUISES)'],
+                [15, 'B', 'CBA (COMPETENCES BIEN ACQUISES)'],
+                [16, 'B+', 'CBA (COMPETENCES BIEN ACQUISES)'],
+                [18, 'A', 'CTBA (COMPETENCES TRES BIEN ACQUISES)'],
+                [20, 'A+', 'CTBA (COMPETENCES TRES BIEN ACQUISES)'],
+            ],
+        ];
+        foreach ($baremes as $templateName => $rows) {
+            foreach ($rows as [$maxNote, $value, $fullValue]) {
+                $exists = $baremeRepo->findOneBy([
+                    'evaluationAppreciationTemplate' => $apprByName[$templateName],
+                    'evaluationAppreciationMaxNote' => $maxNote,
+                ]);
+                if ($exists === null) {
+                    $this->entityManager->persist(
+                        (new EvaluationAppreciationBareme())
+                            ->setEvaluationAppreciationTemplate($apprByName[$templateName])
+                            ->setEvaluationAppreciationMaxNote($maxNote)
+                            ->setEvaluationAppreciationValue($value)
+                            ->setEvaluationAppreciationFullValue($fullValue)
+                    );
+                }
+            }
+        }
+        $this->entityManager->flush();
+
+        $cardRepo = $this->entityManager->getRepository(ReportCardTemplate::class);
+        $cards = [
+            ['name' => 'A', 'description' => 'Primaire', 'template' => 'modèle APC Primaire'],
+            ['name' => 'B', 'description' => 'Secondaire v1', 'template' => 'modèle Secondaire'],
+            ['name' => 'C', 'description' => 'Secondaire V2', 'template' => 'modèle Secondaire'],
+        ];
+        foreach ($cards as $card) {
+            if ($cardRepo->findOneBy(['name' => $card['name']]) === null) {
+                $this->entityManager->persist(
+                    (new ReportCardTemplate())
+                        ->setName($card['name'])
+                        ->setDescription($card['description'])
+                        ->setEvaluationAppreciationTemplate($apprByName[$card['template']])
+                );
+            }
+        }
+        if ($cardRepo->findOneBy(['name' => 'D']) === null) {
+            $this->entityManager->persist(
+                (new ReportCardTemplate())
+                    ->setName('D')
+                    ->setDescription('Primaire APC')
+                    ->setEvaluationAppreciationTemplate($apprByName['modèle APC Primaire'])
+                    ->setHeaderLeft('REPUBLIC OF CAMEROON')
+                    ->setHeaderRight('REPUBLIQUE DU CAMEROUN')
+                    ->setNationalMottoLeft('PEACE - WORK - FATHERLAND')
+                    ->setNationalMottoRight('PAIX - TRAVAIL - PATRIE')
+                    ->setHeaderTitle('REPORT CARD / BULLETIN DE NOTES')
+                    ->setAdditionalHeaderLeft('<p>MINISTRY OF BASIC EDUCATION</p><p>REGIONAL DELEGATION OF CENTRE</p><p>DIVISIONAL DELEGATION OF MFOUNDI</p><p>BASIC EDUCATION DISTRICT INSPECTION OF YDÉ 7</p>')
+                    ->setAdditionalHeaderRight('<p >MINISTERE DE L\'EDUCATION DE BASE</p><p >DELEGATION REGIONALE DU CENTRE</p><p >DELEGATION DEPARTEMENTALE DU MFOUNDI</p><p>INSPECTION D’ARRONDISSEMENT DE L’ÉDUCATION DE BASE DE YDÉ 7</p>')
+            );
+        }
+        $this->entityManager->flush();
+
+        $message[] = 'Modèles d\'appréciation et de bulletins (A, B, C, D)';
+    }
+
+    private function sequenceName(int $i): string    {
         return match ($i) {
             1 => 'Première séquence',
             2 => 'Deuxième séquence',
