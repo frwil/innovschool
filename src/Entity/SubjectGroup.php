@@ -9,6 +9,7 @@ use Doctrine\Common\Collections\Collection;
 
 
 #[ORM\Entity(repositoryClass: SubjectGroupRepository::class)]
+#[ORM\UniqueConstraint(name: 'uniq_subject_group_school_period_desc', columns: ['school_id', 'period_id', 'description'])]
 class SubjectGroup
 {
     #[ORM\Id]
@@ -27,7 +28,7 @@ class SubjectGroup
     #[ORM\Column(type: 'integer')]
     private ?int $posOrder = null;
 
-    #[ORM\Column(type: 'string', length: 255, nullable: true, unique: true)]
+    #[ORM\Column(type: 'string', length: 255, nullable: true)]
     private ?string $description = null;
 
     #[ORM\OneToMany(mappedBy: 'group', targetEntity: SchoolClassSubject::class)]
