@@ -1483,7 +1483,9 @@ class SchoolYearMigrationService
 
         foreach ($this->em->getRepository(SubjectGroup::class)->findBy(['school' => $school, 'period' => $source]) as $group) {
             $sourceDesc = $group->getDescription();
-            $clonedDesc = $sourceDesc !== null ? $sourceDesc . ' (' . $target->getName() . ')' : null;
+            // La description est clonée telle quelle : la période est déjà un champ du groupe.
+            // (L'ancien suffixe « (année) » polluait l'affichage des bulletins.)
+            $clonedDesc = $sourceDesc;
 
             if ($clonedDesc !== null && isset($existingByDescription[$clonedDesc])) {
                 $map[$group->getId()] = $existingByDescription[$clonedDesc];
