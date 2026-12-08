@@ -14,6 +14,7 @@ use App\Entity\TimeTableSlot;
 use App\Entity\SubjectsModules;
 use Doctrine\ORM\EntityManager;
 use App\Service\OperationLogger;
+use App\Controller\Traits\CsrfProtectionTrait;
 use App\Entity\SchoolClassPeriod;
 use App\Entity\ClassSubjectModule;
 use App\Entity\ReportCardTemplate;
@@ -55,6 +56,7 @@ use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 
 class EvaluationController extends AbstractController
 {
+    use CsrfProtectionTrait;
     private OperationLogger $operationLog;
     private EntityManagerInterface $entityManager;
     private School $currentSchool;
@@ -194,6 +196,10 @@ class EvaluationController extends AbstractController
         if (!$this->isGranted('perm', 'presence.lock')) {
             return new JsonResponse(['error' => 'Unauthorized'], 403);
         }
+
+        if (!$this->csrfValid($request)) {
+            return $this->csrfFailureJson();
+        }
         $classId = $request->request->get('classId');
         $slotId = $request->request->get('slotId');
         $datePresence = $request->request->get('datePresence');
@@ -227,6 +233,10 @@ class EvaluationController extends AbstractController
     {
         if (!$this->isGranted('perm', 'presence.save')) {
             return new JsonResponse(['error' => 'Unauthorized'], 403);
+        }
+
+        if (!$this->csrfValid($request)) {
+            return $this->csrfFailureJson();
         }
         $presenceId = $request->request->get('presenceId');
         $studentClassId = $request->request->get('studentClassId');
@@ -406,6 +416,10 @@ class EvaluationController extends AbstractController
         if (!$this->isGranted('perm', 'evaluations.create')) {
             return new JsonResponse(['error' => 'Unauthorized'], 403);
         }
+
+        if (!$this->csrfValid($request)) {
+            return $this->csrfFailureJson();
+        }
         $this->session = $session;
         $this->entityManager = $entityManager;
         $this->currentSchool = $this->entityManager->getRepository(School::class)->find($this->session->get('school_id'));
@@ -469,6 +483,10 @@ class EvaluationController extends AbstractController
     {
         if (!$this->isGranted('perm', 'evaluations.create')) {
             return new JsonResponse(['error' => 'Unauthorized'], 403);
+        }
+
+        if (!$this->csrfValid($request)) {
+            return $this->csrfFailureJson();
         }
         $this->session = $session;
         $this->currentSchool = $this->entityManager->getRepository(School::class)->find($this->session->get('school_id'));
@@ -677,6 +695,10 @@ class EvaluationController extends AbstractController
     ): JsonResponse {
         if (!$this->isGranted('perm', 'evaluations.create')) {
             return new JsonResponse(['error' => 'Unauthorized'], 403);
+        }
+
+        if (!$this->csrfValid($request)) {
+            return $this->csrfFailureJson();
         }
         $this->session = $session;
         $this->currentSchool = $this->entityManager->getRepository(School::class)->find($this->session->get('school_id'));
@@ -1594,6 +1616,7 @@ class EvaluationController extends AbstractController
     #[Route('/evaluation/{id}/delete', name: 'app_delete_evaluation', methods: ['DELETE'])]
     public function deleteEvaluation(
         int $id,
+        Request $request,
         EvaluationRepository $evaluationRepo,
         EntityManagerInterface $entityManager,
         ManagerRegistry $doctrine,
@@ -1601,6 +1624,10 @@ class EvaluationController extends AbstractController
     ): JsonResponse {
         if (!$this->isGranted('perm', 'evaluations.delete')) {
             return new JsonResponse(['error' => 'Unauthorized'], 403);
+        }
+
+        if (!$this->csrfValid($request)) {
+            return $this->csrfFailureJson();
         }
         $this->session = $session;
         $this->entityManager = $entityManager;
@@ -1667,6 +1694,10 @@ class EvaluationController extends AbstractController
     ): JsonResponse {
         if (!$this->isGranted('perm', 'evaluations.save')) {
             return new JsonResponse(['error' => 'Unauthorized'], 403);
+        }
+
+        if ($request->isMethod('POST') && !$this->csrfValid($request)) {
+            return $this->csrfFailureJson();
         }
         $this->session = $session;
         $this->entityManager = $entityManager;
@@ -1750,6 +1781,7 @@ class EvaluationController extends AbstractController
     #[Route('/module/{id}/delete', name: 'app_delete_module', methods: ['DELETE'])]
     public function deleteModule(
         int $id,
+        Request $request,
         ClassSubjectModuleRepository $moduleRepo,
         EvaluationRepository $evaluationRepo,
         EntityManagerInterface $entityManager,
@@ -1758,6 +1790,10 @@ class EvaluationController extends AbstractController
     ): JsonResponse {
         if (!$this->isGranted('perm', 'evaluations.delete')) {
             return new JsonResponse(['error' => 'Unauthorized'], 403);
+        }
+
+        if (!$this->csrfValid($request)) {
+            return $this->csrfFailureJson();
         }
 
         $this->session = $session;
@@ -1846,6 +1882,10 @@ class EvaluationController extends AbstractController
     ): JsonResponse {
         if (!$this->isGranted('perm', 'evaluations.edit')) {
             return new JsonResponse(['error' => 'Unauthorized'], 403);
+        }
+
+        if ($request->isMethod('POST') && !$this->csrfValid($request)) {
+            return $this->csrfFailureJson();
         }
         $this->session = $session;
         $this->entityManager = $entityManager;
@@ -2144,6 +2184,10 @@ class EvaluationController extends AbstractController
         if (!$this->isGranted('perm', 'evaluations.save')) {
             return new JsonResponse(['error' => 'Unauthorized'], 403);
         }
+
+        if (!$this->csrfValid($request)) {
+            return $this->csrfFailureJson();
+        }
         $this->session = $session;
         $this->currentSchool = $this->entityManager->getRepository(School::class)->find($this->session->get('school_id'));
         $this->currentPeriod = $this->entityManager->getRepository(SchoolPeriod::class)->find($this->session->get('period_id'));
@@ -2383,6 +2427,10 @@ class EvaluationController extends AbstractController
         if (!$this->isGranted('perm', 'evaluations.templates')) {
             return new JsonResponse(['error' => 'Unauthorized'], 403);
         }
+
+        if (!$this->csrfValid($request)) {
+            return $this->csrfFailureJson();
+        }
         $name = $request->request->get('name');
         $isDefault = $request->request->get('default', false);
 
@@ -2510,6 +2558,10 @@ class EvaluationController extends AbstractController
         if (!$this->isGranted('perm', 'evaluations.templates')) {
             return new JsonResponse(['error' => 'Unauthorized'], 403);
         }
+
+        if (!$this->csrfValid($request)) {
+            return $this->csrfFailureJson();
+        }
         $templateId = $request->request->get('templateId');
         $maxNote = $request->request->get('maxNote');
         $value = strtoupper((string) $request->request->get('value'));
@@ -2616,6 +2668,10 @@ class EvaluationController extends AbstractController
         if (!$this->isGranted('perm', 'evaluations.edit')) {
             return new JsonResponse(['error' => 'Unauthorized'], 403);
         }
+
+        if ($request->isMethod('POST') && !$this->csrfValid($request)) {
+            return $this->csrfFailureJson();
+        }
         $this->session = $session;
         $this->currentSchool = $this->entityManager->getRepository(School::class)->find($this->session->get('school_id'));
         $this->currentPeriod = $this->entityManager->getRepository(SchoolPeriod::class)->find($this->session->get('period_id'));
@@ -2670,6 +2726,7 @@ class EvaluationController extends AbstractController
     #[Route('/evaluation/config/{id}/delete', name: 'app_delete_evaluation_configuration', methods: ['DELETE'])]
     public function deleteEvaluationConfig(
         int $id,
+        Request $request,
         EvaluationRepository $evaluationRepo,
         EntityManagerInterface $entityManager,
         SessionInterface $session,
@@ -2677,6 +2734,10 @@ class EvaluationController extends AbstractController
     ): JsonResponse {
         if (!$this->isGranted('perm', 'evaluations.delete')) {
             return new JsonResponse(['error' => 'Unauthorized'], 403);
+        }
+
+        if (!$this->csrfValid($request)) {
+            return $this->csrfFailureJson();
         }
         $this->session = $session;
         $this->entityManager = $entityManager;
@@ -2736,12 +2797,17 @@ class EvaluationController extends AbstractController
     #[Route('/evaluation/appreciation-bareme/{id}/delete', name: 'app_delete_evaluation_appreciation_bareme', methods: ['DELETE'])]
     public function deleteEvaluationAppreciationBareme(
         int $id,
+        Request $request,
         EntityManagerInterface $entityManager,
         ManagerRegistry $doctrine,
         SessionInterface $session
     ): JsonResponse {
         if (!$this->isGranted('perm', 'evaluations.templates')) {
             return new JsonResponse(['error' => 'Unauthorized'], 403);
+        }
+
+        if (!$this->csrfValid($request)) {
+            return $this->csrfFailureJson();
         }
         $this->session = $session;
         $this->entityManager = $entityManager;
@@ -2832,6 +2898,10 @@ class EvaluationController extends AbstractController
         if (!$this->isGranted('perm', 'evaluations.report_card')) {
             return new JsonResponse(['error' => 'Unauthorized'], 403);
         }
+
+        if (!$this->csrfValid($request)) {
+            return $this->csrfFailureJson();
+        }
         $this->session = $session;
         $this->entityManager = $entityManager;
         $this->currentPeriod = $this->entityManager->getRepository(SchoolPeriod::class)->find($this->session->get('period_id'));
@@ -2905,6 +2975,7 @@ class EvaluationController extends AbstractController
     #[Route('/evaluation/reportcard-class/{id}/remove', name: 'app_remove_reportcard_template_from_class', methods: ['DELETE'])]
     public function removeReportCardTemplateFromClass(
         int $id,
+        Request $request,
         SchoolClassPeriodRepository $classRepo,
         EntityManagerInterface $entityManager,
         SessionInterface $session,
@@ -2912,6 +2983,10 @@ class EvaluationController extends AbstractController
     ): JsonResponse {
         if (!$this->isGranted('perm', 'evaluations.report_card')) {
             return new JsonResponse(['error' => 'Unauthorized'], 403);
+        }
+
+        if (!$this->csrfValid($request)) {
+            return $this->csrfFailureJson();
         }
         $this->session = $session;
         $this->entityManager = $entityManager;
@@ -3049,6 +3124,10 @@ class EvaluationController extends AbstractController
     ): JsonResponse {
         if (!$this->isGranted('perm', 'evaluations.report_card')) {
             return new JsonResponse(['error' => 'Unauthorized'], 403);
+        }
+
+        if (!$this->csrfValid($request)) {
+            return $this->csrfFailureJson();
         }
         $this->session = $session;
         $this->entityManager = $entityManager;
@@ -3189,6 +3268,10 @@ class EvaluationController extends AbstractController
     ): JsonResponse {
         if (!$this->isGranted('perm', 'presence.save')) {
             return new JsonResponse(['error' => 'Unauthorized'], 403);
+        }
+
+        if (!$this->csrfValid($request)) {
+            return $this->csrfFailureJson();
         }
         $this->session = $session;
         $this->currentSchool = $this->entityManager->getRepository(\App\Entity\School::class)->find($this->session->get('school_id'));

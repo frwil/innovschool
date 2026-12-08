@@ -11,10 +11,12 @@ use Symfony\Component\Routing\Annotation\Route;
 use Symfony\Component\HttpFoundation\Session\SessionInterface;
 use App\Entity\School;
 use App\Entity\SchoolPeriod;
+use App\Controller\Traits\CsrfProtectionTrait;
 
 #[Route('/admin/modules', name: 'app_module_')]
 class ModuleController extends AbstractController
 {
+    use CsrfProtectionTrait;
     private SessionInterface $session;
     private EntityManagerInterface $entityManager;
     private School $currentSchool;
@@ -35,9 +37,13 @@ class ModuleController extends AbstractController
     }
 
     #[Route('/toggle/{name}', name: 'toggle', methods: ['POST'])]
-    public function toggle(string $name, EntityManagerInterface $em): Response
+    public function toggle(Request $request, string $name, EntityManagerInterface $em): Response
     {
         $this->denyAccessUnlessGranted('perm', 'modules.manage');
+
+        if (!$this->csrfValid($request)) {
+            return $this->csrfFailureRedirect($request);
+        }
         $module = $em->getRepository(Module::class)->find($name);
         if (!$module) {
             throw $this->createNotFoundException('Module non trouvé');

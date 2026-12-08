@@ -16,10 +16,12 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Core\Exception\AccessDeniedException;
+use App\Controller\Traits\CsrfProtectionTrait;
 
 #[Route('/admin/roles')]
 final class RoleController extends AbstractController
 {
+    use CsrfProtectionTrait;
     public function __construct(
         private EntityManagerInterface $em,
         private AccessRightsService $rights,
@@ -198,6 +200,10 @@ final class RoleController extends AbstractController
     {
         $this->denyAccessUnlessGranted('perm', 'roles.manage');
 
+        if (!$this->isCsrfTokenValid('role_defaults', $request->request->get('_token'))) {
+            return $this->csrfFailureRedirect($request);
+        }
+
         return $this->applyDefaultAction($role, $request, 'saveDefaults', 'Permissions par défaut mémorisées.');
     }
 
@@ -205,6 +211,10 @@ final class RoleController extends AbstractController
     public function resetDefaults(Role $role, Request $request): Response
     {
         $this->denyAccessUnlessGranted('perm', 'roles.manage');
+
+        if (!$this->isCsrfTokenValid('role_defaults', $request->request->get('_token'))) {
+            return $this->csrfFailureRedirect($request);
+        }
 
         return $this->applyDefaultAction($role, $request, 'resetToDefaults', 'Permissions réinitialisées aux valeurs par défaut.');
     }

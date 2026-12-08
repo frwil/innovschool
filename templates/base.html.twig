@@ -774,10 +774,12 @@
 							html += '<div><b>Demandeur :</b> ' + (reduction.requestedBy || '-') + '</div>';
 							html += '<div><b>libellé :</b> Demande de réduction pour l\'élève ' + (reduction.student || '-') + '(Classe : ' + (reduction.classe || '-') + ', Modalité : ' + (reduction.modalite || '-') + ')</div>';
 							html += '<form method="post" action="' + (reduction.rejectUrl || '') + '" style="display:inline-block" onsubmit="return confirm(\'Confirmer le rejet de cette réduction ?\');">';
+							html += '<input type="hidden" name="_csrf_token" value="{{ csrf_token('api') }}">';
 							html += '<input type="hidden" name="id" value="' + reduction.id + '">';
 							html += '<button type="submit" class="btn btn-sm btn-danger">Rejeter</button>';
 							html += '</form>';
 							html += '<form method="post" action="' + (reduction.approveUrl || '') + '" style="display:inline-block">';
+							html += '<input type="hidden" name="_csrf_token" value="{{ csrf_token('api') }}">';
 							html += '<input type="hidden" name="id" value="' + reduction.id + '">';
 							html += '<button type="submit" class="btn btn-sm btn-success">Approuver</button>';
 							html += '</form>';

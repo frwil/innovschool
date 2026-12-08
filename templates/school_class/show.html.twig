@@ -103,6 +103,7 @@
 					<div class="tab-pane fade show active" id="with-numbering" role="tabpanel"
 						aria-labelledby="with-numbering-tab">
 						<form method="post" action="{{ path('app_school_class_new') }}" id="new-class-form">
+<input type="hidden" name="_csrf_token" value="{{ csrf_token('api') }}">
 							<div class="mb-3">
 								<input type="hidden" name="section" id="section" value="{{ section.id }}">
 								<input type="hidden" id="section_category" name="section_category"
@@ -131,6 +132,7 @@
 					<div class="tab-pane fade {{ showTab }}" id="without-numbering" role="tabpanel"
 						aria-labelledby="without-numbering-tab">
 						<form method="post" action="{{ path('app_school_class_new') }}" id="new-class-simple-form">
+<input type="hidden" name="_csrf_token" value="{{ csrf_token('api') }}">
 							<input type="hidden" name="section" value="{{ section.id }}">
 							<input type="hidden" name="section_category" value="{{ class.id }}">
 							<div class="mb-3">

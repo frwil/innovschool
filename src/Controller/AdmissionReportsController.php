@@ -27,10 +27,12 @@ use App\Entity\School;
 use App\Service\OperationLogger;
 use Symfony\Component\HttpFoundation\Session\Session;
 use Symfony\Component\HttpFoundation\Session\SessionInterface;
+use App\Controller\Traits\CsrfProtectionTrait;
 
 #[Route('/admission', defaults: ['_module' => 'admission'])]
 class AdmissionReportsController extends AbstractController
 {
+    use CsrfProtectionTrait;
     private AdmissionReportService $admissionReportService;
     private UserBaseConfigurationsRepository $userBaseRepository;
     private SchoolClassPeriodRepository $schoolClassRepository;
@@ -83,6 +85,10 @@ class AdmissionReportsController extends AbstractController
     {
         if (!$this->isGranted('perm', 'admission.reports')) {
             return new JsonResponse(['error' => 'Accès refusé'], 403);
+        }
+
+        if (!$this->csrfValid($request)) {
+            return $this->csrfFailureJson();
         }
 
 
@@ -569,6 +575,10 @@ class AdmissionReportsController extends AbstractController
     {
         if (!$this->isGranted('perm', 'admission.transfer')) {
             return new JsonResponse(['error' => 'Accès refusé'], 403);
+        }
+
+        if (!$this->csrfValid($request)) {
+            return $this->csrfFailureJson();
         }
         $this->session = $session;
         $this->currentSchool = $this->entityManager->getRepository(School::class)->find($this->session->get('school_id'));

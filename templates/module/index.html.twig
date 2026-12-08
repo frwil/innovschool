@@ -27,6 +27,7 @@
                 </td>
                 <td>
                     <form method="post" action="{{ path('app_module_toggle', {'name': module.name}) }}" style="display:inline;">
+<input type="hidden" name="_csrf_token" value="{{ csrf_token('api') }}">
                         <button type="submit" class="btn btn-lg {{ module.enabled ? 'btn-danger' : 'btn-success' }}">
                             {{ module.enabled ? 'Désactiver' : 'Activer' }}
                         </button>

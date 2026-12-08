@@ -37,10 +37,12 @@ use Symfony\Component\HttpFoundation\Session\SessionInterface;
 use App\Entity\SchoolSection;
 use App\Entity\SchoolClassPeriod;
 use Doctrine\ORM\EntityManager;
+use App\Controller\Traits\CsrfProtectionTrait;
 
 #[Route('/registration-card', defaults: ['_module' => 'registration_card'])]
 class RegistrationCardController extends AbstractController
 {
+    use CsrfProtectionTrait;
 
     private $schoolSectionRepository;
     private $userRepository;
@@ -384,6 +386,10 @@ class RegistrationCardController extends AbstractController
     {
         $this->denyAccessUnlessGranted('perm', 'registration_card.configure');
 
+        if (!$this->csrfValid($request)) {
+            return $this->csrfFailureRedirect($request);
+        }
+
         $this->session = $session;
         $this->currentSchool = $this->entityManager->getRepository(School::class)->find($this->session->get('school_id'));
         $this->currentPeriod = $this->entityManager->getRepository(SchoolPeriod::class)->find($this->session->get('period_id'));
@@ -530,6 +536,10 @@ class RegistrationCardController extends AbstractController
             return new JsonResponse(['error' => 'Accès refusé'], 403);
         }
 
+        if (!$this->csrfValid($request)) {
+            return $this->csrfFailureJson();
+        }
+
         $this->session = $session;
         $this->entityManager = $entityManager;
         $this->currentSchool = $this->entityManager->getRepository(School::class)->find($this->session->get('school_id'));
@@ -611,6 +621,10 @@ class RegistrationCardController extends AbstractController
     {
         if (!$this->isGranted('perm', 'registration_card.import')) {
             return new JsonResponse(['error' => 'Accès refusé'], 403);
+        }
+
+        if (!$this->csrfValid($request)) {
+            return $this->csrfFailureJson();
         }
 
         $data = json_decode($request->getContent(), true);

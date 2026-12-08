@@ -23,10 +23,12 @@ use Symfony\Component\Routing\Annotation\Route;
 use Symfony\Component\HttpFoundation\Session\SessionInterface;
 use App\Entity\School;
 use App\Service\OperationLogger;
+use App\Controller\Traits\CsrfProtectionTrait;
 
 #[Route('/timetable', defaults: ['_module' => 'timetable'])]
 class TimeTableController extends AbstractController
 {
+    use CsrfProtectionTrait;
     private EntityManagerInterface $entityManager;
     private SchoolPeriod $currentPeriod;
     private School $currentSchool;
@@ -121,6 +123,10 @@ class TimeTableController extends AbstractController
     ): Response {
         $this->denyAccessUnlessGranted('perm', 'timetable.manage');
 
+        if ($request->isMethod('POST') && !$this->csrfValid($request)) {
+            return $this->csrfFailureRedirect($request);
+        }
+
         $this->session = $session;
         $this->currentSchool = $this->entityManager->getRepository(School::class)->find($this->session->get('school_id'));
         $this->currentPeriod = $this->entityManager->getRepository(SchoolPeriod::class)->find($this->session->get('period_id'));
@@ -187,6 +193,10 @@ class TimeTableController extends AbstractController
         OperationLogger $operationLogger
     ): Response {
         $this->denyAccessUnlessGranted('perm', 'timetable.manage');
+
+        if ($request->isMethod('POST') && !$this->csrfValid($request)) {
+            return $this->csrfFailureRedirect($request);
+        }
 
         if ($request->isMethod('POST')) {
             // Hydrate $timetable avec les données du formulaire (à adapter selon ton formulaire)
@@ -337,6 +347,10 @@ class TimeTableController extends AbstractController
     ): Response {
         if (!$this->isGranted('perm', 'timetable.manage')) {
             return $this->json(['success' => false, 'message' => 'Accès refusé'], 403);
+        }
+
+        if (!$this->csrfValid($request)) {
+            return $this->csrfFailureJson();
         }
 
         $this->session = $session;

@@ -26,8 +26,10 @@ use App\Service\OperationLogger;
 use Symfony\Component\HttpFoundation\Session\Session;
 use Symfony\Component\HttpFoundation\Session\SessionInterface;
 
+use App\Controller\Traits\CsrfProtectionTrait;
 final class SchoolController extends AbstractController
 {
+    use CsrfProtectionTrait;
     private School $currentSchool;
     private SchoolSection $currentSection;
     private SessionInterface $session;
@@ -73,6 +75,10 @@ final class SchoolController extends AbstractController
         SessionInterface $session
     ): Response {
         $this->denyAccessUnlessGranted('perm', 'schools.create');
+
+        if ($request->isMethod('POST') && !$this->csrfValid($request)) {
+            return $this->csrfFailureRedirect($request);
+        }
 
         $school = new School();
 
@@ -147,6 +153,10 @@ final class SchoolController extends AbstractController
     public function edit(Request $request, School $school, EntityManagerInterface $entityManager,ImageOptimizer $imageOptimizer, \App\Service\OperationLogger $operationLogger,SessionInterface $session): Response
     {
         $this->denyAccessUnlessGranted('perm', 'schools.edit');
+
+        if ($request->isMethod('POST') && !$this->csrfValid($request)) {
+            return $this->csrfFailureJson();
+        }
 
         // Un non-superadmin ne peut opérer que sur l'école de sa session.
         if (!in_array('ROLE_SUPER_ADMIN', $this->getUser()->getRoles(), true)

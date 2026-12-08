@@ -34,4 +34,17 @@ trait CsrfProtectionTrait
             Response::HTTP_BAD_REQUEST
         );
     }
+
+    /** Échec CSRF pour les formulaires HTML natifs : flash + retour à la page d'origine. */
+    protected function csrfFailureRedirect(Request $request): RedirectResponse
+    {
+        $this->addFlash('danger', 'Jeton de sécurité invalide. Rechargez la page puis réessayez.');
+
+        $path = parse_url((string) $request->headers->get('referer'), PHP_URL_PATH);
+        if (is_string($path) && str_starts_with($path, '/') && !str_starts_with($path, '//')) {
+            return $this->redirect($path);
+        }
+
+        return $this->redirectToRoute('app_homepage');
+    }
 }

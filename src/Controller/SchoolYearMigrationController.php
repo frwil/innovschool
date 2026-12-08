@@ -18,10 +18,12 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\Session\SessionInterface;
 use Symfony\Component\Routing\Attribute\Route;
+use App\Controller\Traits\CsrfProtectionTrait;
 
 #[Route('/year-migration')]
 final class SchoolYearMigrationController extends AbstractController
 {
+    use CsrfProtectionTrait;
     public function __construct(
         private EntityManagerInterface $em,
         private SchoolYearMigrationService $migrationService,
@@ -492,6 +494,10 @@ final class SchoolYearMigrationController extends AbstractController
     public function correctPreview(MigrationLog $log, Request $request, SessionInterface $session): Response
     {
         $this->denyAccessUnlessGranted('perm', 'year_migration.correct');
+
+        if (!$this->csrfValid($request)) {
+            return $this->csrfFailureJson();
+        }
 
         $school = $this->getSchool($session);
         if (!$school || $log->getSchool() !== $school) {

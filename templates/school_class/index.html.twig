@@ -163,6 +163,7 @@
   <div class="modal-dialog">
 	<div class="modal-content">
 	  <form method="post" action="{{ path('app_class_import_excel') }}" enctype="multipart/form-data">
+<input type="hidden" name="_csrf_token" value="{{ csrf_token('api') }}">
 		<div class="modal-header">
 		  <h5 class="modal-title" id="importClassesExcelModalLabel">Importer des classes (Excel)</h5>
 		  <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
@@ -186,6 +187,7 @@
   <div class="modal-dialog">
 	<div class="modal-content">
 	  <form method="post" action="{{ path('app_class_import_json') }}" enctype="multipart/form-data">
+<input type="hidden" name="_csrf_token" value="{{ csrf_token('api') }}">
 		<div class="modal-header">
 		  <h5 class="modal-title" id="importClassesJsonModalLabel">Importer des classes (JSON)</h5>
 		  <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>

@@ -41,6 +41,7 @@
         <div class="col-md-4 border rounded p-3">
             <div class="three"><h1>Créer un emploi du temps</h1></div>
             <form method="post" action="{{ path('app_timetable_new') }}">
+<input type="hidden" name="_csrf_token" value="{{ csrf_token('api') }}">
                 <div class="mb-3">
                     <label for="teacher" class="form-label">Enseignant</label>
                     <select id="teacher" name="teacher" class="form-select select2" required>

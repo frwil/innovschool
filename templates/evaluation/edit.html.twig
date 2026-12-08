@@ -6,6 +6,7 @@
 <div class="container">
     <div class="three"><h1>Modifier une évaluation</h1></div>
     <form method="post" action="{{ path('app_edit_evaluation_config', {'id': config.id}) }}" class="form-horizontal">
+<input type="hidden" name="_csrf_token" value="{{ csrf_token('api') }}">
         <div class="form-group row">
             <label for="evaluationName" class="col-sm-2 control-label">Nom de l'évaluation</label>
             <div class="col-sm-4">

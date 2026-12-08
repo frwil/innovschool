@@ -18,6 +18,7 @@
 {% endfor %}
 
 <form method="post" action="{{ path('app_school_class_new') }}" id="new-class-form">
+<input type="hidden" name="_csrf_token" value="{{ csrf_token('api') }}">
 	<div class="row">
 		<div class="col-md-6">
 			<div class="mb-3">

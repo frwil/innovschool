@@ -40,10 +40,12 @@ use App\Service\ModuleManager;
 use App\Service\PermissionCatalog;
 use App\Entity\AdmissionReductions;
 use Symfony\Component\Security\Core\Exception\AccessDeniedException;
+use App\Controller\Traits\CsrfProtectionTrait;
 
 #[Route('/users')]
 final class UserController extends AbstractController
 {
+    use CsrfProtectionTrait;
     private ImageOptimizer $imageOptimizer;
     private SchoolPeriod $currentPeriod;
     private School $currentSchool;
@@ -154,6 +156,10 @@ final class UserController extends AbstractController
     {
         if (!$this->isGranted('perm', 'students.create')) {
             return new JsonResponse(['error' => 'Accès refusé'], 403);
+        }
+
+        if ($request->isMethod('POST') && !$this->csrfValid($request)) {
+            return $this->csrfFailureRedirect($request);
         }
 
         $this->session = $session;
@@ -855,6 +861,10 @@ final class UserController extends AbstractController
             return new JsonResponse(['error' => 'Accès refusé'], 403);
         }
 
+        if (!$this->csrfValid($request)) {
+            return $this->csrfFailureJson();
+        }
+
         if ($request->isMethod('POST')) {
             // Récupérer les données du formulaire
             $data = $request->request->all();
@@ -1074,6 +1084,10 @@ final class UserController extends AbstractController
             return new JsonResponse(['error' => 'Accès refusé'], 403);
         }
 
+        if (!$this->csrfValid($request)) {
+            return $this->csrfFailureJson();
+        }
+
         $this->session = $session;
         $this->currentSchool = $entityManager->getRepository(School::class)->find($this->session->get('school_id'));
         $this->currentPeriod = $entityManager->getRepository(SchoolPeriod::class)->find($this->session->get('period_id'));
@@ -1192,9 +1206,13 @@ final class UserController extends AbstractController
     }
 
     #[Route('/user/{id}/reset-password', name: 'app_user_reset_password', methods: ['POST'])]
-    public function resetPassword(User $user, EntityManagerInterface $entityManager, UserPasswordHasherInterface $passwordHasher, OperationLogger $operationLogger): Response
+    public function resetPassword(Request $request, User $user, EntityManagerInterface $entityManager, UserPasswordHasherInterface $passwordHasher, OperationLogger $operationLogger): Response
     {
         $this->denyAccessUnlessGranted('perm', 'users.reset_password');
+
+        if (!$this->csrfValid($request)) {
+            return $this->csrfFailureRedirect($request);
+        }
 
         // Nouveau mot de passe temporaire (exemple : 111111)
         $newPassword = '111111';
@@ -1237,6 +1255,9 @@ final class UserController extends AbstractController
     public function forcePasswordReset(Request $request, User $user, EntityManagerInterface $entityManager, UserPasswordHasherInterface $passwordHasher, OperationLogger $operationLogger): Response
     {
         if ($request->isMethod('POST')) {
+            if (!$this->csrfValid($request)) {
+                return $this->csrfFailureRedirect($request);
+            }
             $newPassword = $request->request->get('newPassword');
             $confirmPassword = $request->request->get('confirmPassword');
 
@@ -1313,6 +1334,10 @@ final class UserController extends AbstractController
     {
         if (!$this->isGranted('perm', 'teachers.create')) {
             return new JsonResponse(['error' => 'Accès refusé'], 403);
+        }
+
+        if (!$this->csrfValid($request)) {
+            return $this->csrfFailureJson();
         }
 
         $lastName = $request->request->get('lastName');
@@ -1564,6 +1589,10 @@ final class UserController extends AbstractController
     {
         $this->denyAccessUnlessGranted('perm', 'users.import');
 
+        if (!$this->csrfValid($request)) {
+            return $this->csrfFailureRedirect($request);
+        }
+
         $this->session = $session;
         $this->entityManager = $entityManager;
         $this->currentSchool = $this->entityManager->getRepository(School::class)->find($this->session->get('school_id'));
@@ -1696,6 +1725,10 @@ final class UserController extends AbstractController
     public function importStudentsJson(SessionInterface $session, Request $request, EntityManagerInterface $entityManager, OperationLogger $operationLogger): Response
     {
         $this->denyAccessUnlessGranted('perm', 'users.import');
+
+        if (!$this->csrfValid($request)) {
+            return $this->csrfFailureRedirect($request);
+        }
 
         $this->session = $session;
         $this->currentSchool = $this->entityManager->getRepository(School::class)->find($this->session->get('school_id'));
@@ -1877,6 +1910,10 @@ final class UserController extends AbstractController
             return new JsonResponse(['error' => 'Accès refusé'], 403);
         }
 
+        if (!$this->csrfValid($request)) {
+            return $this->csrfFailureJson();
+        }
+
         /** @var \App\Entity\User|null $currentUser */
         $currentUser = $this->getUser();
         if ($currentUser && $student->getId() === $currentUser->getId()) {
@@ -1968,6 +2005,10 @@ final class UserController extends AbstractController
         // l'inscription est (re)créée → students.create comme l'inscription.
         if (!$this->isGranted('perm', 'students.create')) {
             return new JsonResponse(['error' => 'Accès refusé'], 403);
+        }
+
+        if (!$this->csrfValid($request)) {
+            return $this->csrfFailureJson();
         }
 
         $this->session = $session;
@@ -2153,6 +2194,10 @@ final class UserController extends AbstractController
         // (comme le formulaire de création d'élève).
         if (!$this->isGranted('perm', 'students.create')) {
             return new JsonResponse(['error' => 'Accès refusé'], 403);
+        }
+
+        if (!$this->csrfValid($request)) {
+            return $this->csrfFailureJson();
         }
 
         $data = $request->request;
@@ -2653,6 +2698,10 @@ final class UserController extends AbstractController
     {
         if (!$this->isGranted('perm', 'users.edit')) {
             return new JsonResponse(['error' => 'Accès refusé'], 403);
+        }
+
+        if (!$this->csrfValid($request)) {
+            return $this->csrfFailureJson();
         }
 
         $userId = $request->request->get('id');

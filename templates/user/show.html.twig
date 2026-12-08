@@ -88,6 +88,7 @@
 					</div>
 					<div class="mb-3">
 						<form method="post" action="{{ path('app_user_reset_password', {'id': user.id}) }}" class="d-inline">
+<input type="hidden" name="_csrf_token" value="{{ csrf_token('api') }}">
 							<input type="hidden" name="_token" value="{{ csrf_token('reset_password' ~ user.id) }}">
 							<button type="submit" class="btn btn-warning btn-lg" onclick="return confirm('Réinitialiser le mot de passe de cet utilisateur ?');">
 								Réinitialiser le mot de passe

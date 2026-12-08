@@ -24,6 +24,7 @@ use App\Entity\AdmissionReductions;
 use App\Entity\StudyLevel;
 use App\Repository\AdmissionReductionsRepository;
 use App\Service\OperationLogger;
+use App\Controller\Traits\CsrfProtectionTrait;
 use App\Repository\UserBaseConfigurationsRepository;
 use App\Repository\StudyLevelRepository;
 use App\Repository\ClasseRepository;
@@ -39,6 +40,7 @@ use Symfony\Component\HttpFoundation\Session\SessionInterface;
 
 class SchoolClassPaymentModalsController extends AbstractController
 {
+    use CsrfProtectionTrait;
     private $paymentModalsRepository;
     private $schoolClassRepository;
     private $schoolPeriodRepository;
@@ -88,6 +90,10 @@ class SchoolClassPaymentModalsController extends AbstractController
         if (!$this->isGranted('perm', 'payments.validate')) {
             return new JsonResponse(['error' => 'Accès refusé'], 403);
         }
+
+        if (!$this->csrfValid($request)) {
+            return $this->csrfFailureJson();
+        }
         $id = $request->request->get('id');
         if (!$id) {
             return new JsonResponse(['error' => 'ID de réduction manquant.'], 400);
@@ -131,6 +137,10 @@ class SchoolClassPaymentModalsController extends AbstractController
     {
         if (!$this->isGranted('perm', 'payments.validate')) {
             return new JsonResponse(['error' => 'Accès refusé'], 403);
+        }
+
+        if (!$this->csrfValid($request)) {
+            return $this->csrfFailureJson();
         }
         $id = $request->request->get('id');
         if (!$id) {
@@ -355,6 +365,10 @@ class SchoolClassPaymentModalsController extends AbstractController
         if (!$this->isGranted('perm', 'payments.create')) {
             return new JsonResponse(['error' => 'Accès refusé'], 403);
         }
+
+        if (!$this->csrfValid($request)) {
+            return $this->csrfFailureJson();
+        }
         $this->session = $session;
         $this->currentSchool = $this->entityManager->getRepository(School::class)->find($this->session->get('school_id'));
         $this->currentPeriod = $this->entityManager->getRepository(SchoolPeriod::class)->find($this->session->get('period_id'));
@@ -448,6 +462,10 @@ class SchoolClassPaymentModalsController extends AbstractController
         if (!$this->isGranted('perm', 'payments.delete')) {
             return new JsonResponse(['error' => 'Accès refusé'], 403);
         }
+
+        if (!$this->csrfValid($request)) {
+            return $this->csrfFailureJson();
+        }
         //dd($request);
         $id = $request->request->get('id');
         $paymentModal = $this->entityManager->getRepository(SchoolClassPaymentModal::class)->find($id);
@@ -494,6 +512,10 @@ class SchoolClassPaymentModalsController extends AbstractController
     {
         if (!$this->isGranted('perm', 'payments.edit')) {
             return new JsonResponse(['error' => 'Accès refusé'], 403);
+        }
+
+        if (!$this->csrfValid($request)) {
+            return $this->csrfFailureJson();
         }
         $id = $request->request->get('id');
         $paymentModal = $this->paymentModalsRepository->find($id);
@@ -723,6 +745,10 @@ class SchoolClassPaymentModalsController extends AbstractController
         if (!$this->isGranted('perm', 'payments.save')) {
             return new JsonResponse(['error' => 'Accès refusé'], 403);
         }
+
+        if (!$this->csrfValid($request)) {
+            return $this->csrfFailureJson();
+        }
         $this->session = $session;
         $this->currentSchool = $this->entityManager->getRepository(School::class)->find($this->session->get('school_id'));
         $this->currentPeriod = $this->entityManager->getRepository(SchoolPeriod::class)->find($this->session->get('period_id'));
@@ -836,6 +862,10 @@ class SchoolClassPaymentModalsController extends AbstractController
     {
         if (!$this->isGranted('perm', 'payments.save')) {
             return new JsonResponse(['error' => 'Accès refusé'], 403);
+        }
+
+        if (!$this->csrfValid($request)) {
+            return $this->csrfFailureJson();
         }
         $this->session = $session;
         $this->currentSchool = $this->entityManager->getRepository(School::class)->find($this->session->get('school_id'));
@@ -1132,6 +1162,10 @@ class SchoolClassPaymentModalsController extends AbstractController
         if (!$this->isGranted('perm', 'payments.save')) {
             return new JsonResponse(['error' => 'Accès refusé'], 403);
         }
+
+        if (!$this->csrfValid($request)) {
+            return $this->csrfFailureJson();
+        }
         $studentId = $request->request->get('studentId');
         $classId = $request->request->get('classId');
         $selectedModalities = $request->request->all('modalities');
@@ -1187,6 +1221,10 @@ class SchoolClassPaymentModalsController extends AbstractController
     {
         if (!$this->isGranted('perm', 'payments.save')) {
             return new JsonResponse(['error' => 'Accès refusé'], 403);
+        }
+
+        if (!$this->csrfValid($request)) {
+            return $this->csrfFailureJson();
         }
         $this->session = $session;
         $this->currentSchool = $this->entityManager->getRepository(School::class)->find($this->session->get('school_id'));
@@ -1431,6 +1469,10 @@ class SchoolClassPaymentModalsController extends AbstractController
         if (!$this->isGranted('perm', 'payments.save')) {
             return new JsonResponse(['error' => 'Accès refusé'], 403);
         }
+
+        if (!$this->csrfValid($request)) {
+            return $this->csrfFailureJson();
+        }
         $this->session = $session;
         $this->currentSchool = $this->entityManager->getRepository(School::class)->find($this->session->get('school_id'));
         $this->currentPeriod = $this->entityManager->getRepository(SchoolPeriod::class)->find($this->session->get('period_id'));
@@ -1550,6 +1592,10 @@ class SchoolClassPaymentModalsController extends AbstractController
         if (!$this->isGranted('perm', 'payments.cancel')) {
             return new JsonResponse(['error' => 'Accès refusé'], 403);
         }
+
+        if (!$this->csrfValid($request)) {
+            return $this->csrfFailureJson();
+        }
         $subscriptionId = $request->request->get('subscriptionId');
         $cancelType = $request->request->get('cancelType'); // "partial" ou "definitive"
 
@@ -1630,6 +1676,10 @@ class SchoolClassPaymentModalsController extends AbstractController
     ): JsonResponse {
         if (!$this->isGranted('perm', 'payments.create')) {
             return new JsonResponse(['error' => 'Accès refusé'], 403);
+        }
+
+        if (!$this->csrfValid($request)) {
+            return $this->csrfFailureJson();
         }
         $this->session = $session;
         $this->currentSchool = $this->entityManager->getRepository(School::class)->find($this->session->get('school_id'));
@@ -1779,12 +1829,17 @@ class SchoolClassPaymentModalsController extends AbstractController
 
     #[Route('/reductions/delete/{id}', name: 'app_delete_reduction', methods: ['DELETE'])]
     public function deleteReduction(
+        Request $request,
         AdmissionReductions $reduction,
         EntityManagerInterface $entityManager,
         OperationLogger $logger
     ): JsonResponse {
         if (!$this->isGranted('perm', 'payments.delete')) {
             return new JsonResponse(['error' => 'Accès refusé'], 403);
+        }
+
+        if (!$this->csrfValid($request)) {
+            return $this->csrfFailureJson();
         }
         try {
             // Supprimer la réduction
@@ -1872,6 +1927,10 @@ class SchoolClassPaymentModalsController extends AbstractController
             return new JsonResponse(['error' => 'Accès refusé'], 403);
         }
 
+        if (!$this->csrfValid($request)) {
+            return $this->csrfFailureJson();
+        }
+
         $this->session = $session;
         $this->currentSchool = $this->entityManager->getRepository(School::class)->find($this->session->get('school_id'));
         $this->currentPeriod = $this->entityManager->getRepository(SchoolPeriod::class)->find($this->session->get('period_id'));
@@ -1946,6 +2005,10 @@ class SchoolClassPaymentModalsController extends AbstractController
         if (!$this->isGranted('perm', 'payments.edit')) {
             return new JsonResponse(['error' => 'Accès refusé'], 403);
         }
+
+        if (!$this->csrfValid($request)) {
+            return $this->csrfFailureJson();
+        }
         $reductionModalId = $request->request->get('reductionModalId');
         $reductionAmount = (float) $request->request->get('reductionAmount');
 
@@ -2009,6 +2072,10 @@ class SchoolClassPaymentModalsController extends AbstractController
     {
         if (!$this->isGranted('perm', 'payments.save')) {
             return new JsonResponse(['error' => 'Accès refusé'], 403);
+        }
+
+        if (!$this->csrfValid($request)) {
+            return $this->csrfFailureJson();
         }
         $this->session = $session;
         $this->currentSchool = $this->entityManager->getRepository(School::class)->find($this->session->get('school_id'));
@@ -2210,6 +2277,10 @@ class SchoolClassPaymentModalsController extends AbstractController
         if (!$this->isGranted('perm', 'payments.create')) {
             return new JsonResponse(['error' => 'Accès refusé'], 403);
         }
+
+        if (!$this->csrfValid($request)) {
+            return $this->csrfFailureJson();
+        }
         $this->session = $session;
         $this->currentSchool = $this->entityManager->getRepository(School::class)->find($this->session->get('school_id'));
         $this->currentPeriod = $this->entityManager->getRepository(SchoolPeriod::class)->find($this->session->get('period_id'));
@@ -2307,6 +2378,10 @@ class SchoolClassPaymentModalsController extends AbstractController
             return new JsonResponse(['error' => 'Accès refusé'], 403);
         }
 
+        if (!$this->csrfValid($request)) {
+            return $this->csrfFailureJson();
+        }
+
         $this->session = $session;
         $this->entityManager = $entityManager;
         $this->currentSchool = $this->entityManager->getRepository(School::class)->find($this->session->get('school_id'));
@@ -2397,6 +2472,10 @@ class SchoolClassPaymentModalsController extends AbstractController
             return new JsonResponse(['error' => 'Accès refusé'], 403);
         }
 
+        if (!$this->csrfValid($request)) {
+            return $this->csrfFailureJson();
+        }
+
         $this->session = $session;
         $this->entityManager = $entityManager;
         $this->currentSchool = $this->entityManager->getRepository(School::class)->find($this->session->get('school_id'));
@@ -2475,6 +2554,10 @@ class SchoolClassPaymentModalsController extends AbstractController
     ): JsonResponse {
         if (!$this->isGranted('perm', 'payments.save')) {
             return new JsonResponse(['error' => 'Accès refusé'], 403);
+        }
+
+        if (!$this->csrfValid($request)) {
+            return $this->csrfFailureJson();
         }
         $this->session = $session;
         $this->currentSchool = $this->entityManager->getRepository(School::class)->find($this->session->get('school_id'));
@@ -2700,6 +2783,10 @@ class SchoolClassPaymentModalsController extends AbstractController
         if (!$this->isGranted('perm', 'payments.cancel')) {
             return new JsonResponse(['error' => 'Accès refusé'], 403);
         }
+
+        if (!$this->csrfValid($request)) {
+            return $this->csrfFailureJson();
+        }
         $subscriptionId = $request->request->get('subscriptionId');
 
         // Validation des données
@@ -2810,6 +2897,10 @@ class SchoolClassPaymentModalsController extends AbstractController
     {
         if (!$this->isGranted('perm', 'payments.cancel')) {
             return new JsonResponse(['error' => 'Accès refusé'], 403);
+        }
+
+        if (!$this->csrfValid($request)) {
+            return $this->csrfFailureJson();
         }
         $paymentId = $request->request->get('paymentId');
 
@@ -2935,6 +3026,10 @@ class SchoolClassPaymentModalsController extends AbstractController
     ): JsonResponse {
         if (!$this->isGranted('perm', 'payments.save')) {
             return new JsonResponse(['error' => 'Accès refusé'], 403);
+        }
+
+        if (!$this->csrfValid($request)) {
+            return $this->csrfFailureJson();
         }
         $this->session = $session;
         $this->currentSchool = $this->entityManager->getRepository(School::class)->find($this->session->get('school_id'));
@@ -3104,6 +3199,10 @@ class SchoolClassPaymentModalsController extends AbstractController
     {
         if (!$this->isGranted('perm', 'payments.save')) {
             return new JsonResponse(['error' => 'Accès refusé'], 403);
+        }
+
+        if (!$this->csrfValid($request)) {
+            return $this->csrfFailureJson();
         }
         $paymentId = $request->request->get('paymentId');
         $amount = $request->request->get('amount');

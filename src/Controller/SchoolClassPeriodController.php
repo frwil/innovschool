@@ -64,6 +64,10 @@ final class SchoolClassPeriodController extends AbstractController
             throw $this->createAccessDeniedException('Accès refusé.');
         }
 
+        if ($request->isMethod('POST') && !$this->csrfValid($request)) {
+            return $this->csrfFailureRedirect($request);
+        }
+
         if ($request->isMethod('POST')) {
             $numberingType = $request->request->get('numbering_type');
             $classe = $entityManager->getRepository(Classe::class)->find($request->request->get('section_category'));
@@ -544,6 +548,10 @@ final class SchoolClassPeriodController extends AbstractController
     {
         $this->denyAccessUnlessGranted('perm', 'classes.edit');
 
+        if ($request->isMethod('POST') && !$this->isCsrfTokenValid('edit' . $class->getId(), $request->request->get('_token'))) {
+            return $this->csrfFailureRedirect($request);
+        }
+
         $this->session = $session;
         $this->entityManager = $entityManager;
         $this->currentSchool = $this->entityManager->getRepository(School::class)->find($this->session->get('school_id'));
@@ -737,6 +745,10 @@ final class SchoolClassPeriodController extends AbstractController
     ): Response {
         $this->denyAccessUnlessGranted('perm', 'classes.edit');
 
+        if ($request->isMethod('POST') && !$this->csrfValid($request)) {
+            return $this->csrfFailureRedirect($request);
+        }
+
         $this->session = $session;
         $this->entityManager = $entityManager;
         $this->currentSchool = $this->entityManager->getRepository(School::class)->find($this->session->get('school_id'));
@@ -899,6 +911,10 @@ final class SchoolClassPeriodController extends AbstractController
             return new JsonResponse(['status' => 'error', 'message' => 'Accès refusé'], 403);
         }
 
+        if (!$this->csrfValid($request)) {
+            return $this->csrfFailureJson();
+        }
+
         $name = $request->request->get('name');
         $sectionId = $request->request->get('section');
         $section = $entityManager->getRepository(StudyLevel::class)->find($sectionId);
@@ -967,6 +983,10 @@ final class SchoolClassPeriodController extends AbstractController
     public function importClassesExcel(SessionInterface $session, Request $request, EntityManagerInterface $entityManager, SluggerInterface $slugger, OperationLogger $operationLogger, ManagerRegistry $doctrine): Response
     {
         $this->denyAccessUnlessGranted('perm', 'classes.import');
+
+        if (!$this->csrfValid($request)) {
+            return $this->csrfFailureRedirect($request);
+        }
 
         $this->session = $session;
         $this->currentSchool = $this->entityManager->getRepository(School::class)->find($this->session->get('school_id'));
@@ -1129,6 +1149,10 @@ final class SchoolClassPeriodController extends AbstractController
     public function importClassesJson(Request $request, EntityManagerInterface $entityManager, SluggerInterface $slugger, OperationLogger $operationLogger, ManagerRegistry $doctrine): Response
     {
         $this->denyAccessUnlessGranted('perm', 'classes.import');
+
+        if (!$this->csrfValid($request)) {
+            return $this->csrfFailureRedirect($request);
+        }
 
         /** @var UploadedFile $file */
         $file = $request->files->get('importFile');

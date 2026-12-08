@@ -9,6 +9,7 @@
 		<div class="col-md-6">
 			<div class="three"><h1>Modifier la Classe</h1></div>
 			<form action="{{ path('app_school_classes_edit', {'id': classe.id}) }}" id="edit-class-form" method="post">
+<input type="hidden" name="_csrf_token" value="{{ csrf_token('api') }}">
 				<div class="mb-3">
 					<label for="name" class="form-label">Nom</label>
 					<input type="text" id="name" name="name" class="form-control" value="{{ classe.name }}" required>

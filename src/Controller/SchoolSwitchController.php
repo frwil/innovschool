@@ -126,6 +126,10 @@ class SchoolSwitchController extends AbstractController
             return $this->json(['success' => false, 'message' => 'Accès refusé'], 403);
         }
 
+        if (!$this->csrfValid($request)) {
+            return $this->csrfFailureJson();
+        }
+
         // Récupération des données du formulaire
         $name = $request->request->get('name');
         $acronym = $request->request->get('acronym');
@@ -221,6 +225,10 @@ class SchoolSwitchController extends AbstractController
     ) {
         if (!$this->isGranted('perm', 'periods.create')) {
             return $this->json(['success' => false, 'message' => 'Accès refusé'], 403);
+        }
+
+        if (!$this->csrfValid($request)) {
+            return $this->csrfFailureJson();
         }
 
         $name = trim((string) $request->request->get('name'));

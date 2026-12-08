@@ -23,9 +23,11 @@ use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\HttpFoundation\ResponseHeaderBag;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use App\Controller\Traits\CsrfProtectionTrait;
 
 class BulletinController extends AbstractController
 {
+    use CsrfProtectionTrait;
     public function __construct(
         private BulletinContextService $contextService,
         private BulletinDataService $dataService,
@@ -186,6 +188,10 @@ class BulletinController extends AbstractController
     {
         if (!$this->isGranted('perm', 'bulletins.generate')) {
             return new JsonResponse(['error' => 'Accès refusé'], 403);
+        }
+
+        if (!$this->csrfValid($request)) {
+            return $this->csrfFailureJson();
         }
 
         try {
@@ -349,6 +355,10 @@ class BulletinController extends AbstractController
     {
         if (!$this->isGranted('perm', 'bulletins.generate')) {
             return new JsonResponse(['error' => 'Accès refusé'], 403);
+        }
+
+        if (!$this->csrfValid($request)) {
+            return $this->csrfFailureJson();
         }
 
         // Rediriger vers la nouvelle méthode

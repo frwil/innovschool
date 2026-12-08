@@ -6,6 +6,7 @@
     <h1>Configuration de l'École</h1>
 
     <form action="{{ path('app_registration_card_configuration') }}" method="post" enctype="multipart/form-data">
+<input type="hidden" name="_csrf_token" value="{{ csrf_token('api') }}">
         <div class="row">
             <div class="form-group col-md-6">
                 <label for="cardHeader">En-tête de la carte</label>
