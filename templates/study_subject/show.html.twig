@@ -275,7 +275,7 @@
 							for (i = 0; i < e.length; i++) {
 								tbody += "<tr><td>" + e[i].name + "</td><td>" + e[i].slug + "</td><td>" + '<a href="{{ path('app_study_manage', {'id': '__studyId__'}) }}"	class="btn btn-sm btn-info btn-manage-subject" data-id="__studyId__" title="Gérer"><i class="fa fa-cog"></i></a><a href="{{ path('app_study_edit', {'id': '__studyId__', 'page': page }) }}" class="btn btn-sm btn-secondary" title="Modifier"><i class="fa fa-pencil-alt"></i></a>'.replace(/__studyId__/g,e[i].id);
 								{% if is_granted('ROLE_SUPER_ADMIN') %}
-									tbody += '<form method="post" action="{{ path('app_study_delete', {'id': '__studyId__'}) }}" style="display:inline;" onsubmit="return confirm("Supprimer cette matière ?\nCeci aura une implication sur les évaluations et notes, sur les affectations dans les différentes classes.\nCette action est irréversible.");"><input type="hidden" name="_token"	value="{{ csrf_token('delete ' ~ '__studyId__') }}"><button class="btn btn-sm btn-danger" title="Supprimer"><i	class="fa fa-trash"></i></button></form>'.replace(/__studyId__/g,e[i].id);
+									tbody += '<form method="post" action="{{ path('app_study_delete', {'id': '__studyId__'}) }}" style="display:inline;" onsubmit="return confirm("Supprimer cette matière ?\nCeci aura une implication sur les évaluations et notes, sur les affectations dans les différentes classes.\nCette action est irréversible.");"><input type="hidden" name="_token"	value="{{ csrf_token('delete_subject') }}"><button class="btn btn-sm btn-danger" title="Supprimer"><i	class="fa fa-trash"></i></button></form>'.replace(/__studyId__/g,e[i].id);
 								{% endif %}
 							}
 							$('#subject-datatable tbody').html(tbody);

@@ -8,6 +8,7 @@
 		{% endblock %}
 	</title>
 	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<meta name="_csrf_token" content="{{ csrf_token('api') }}">
 	<link rel="icon"
 		href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 128 128%22><text y=%221.2em%22 font-size=%2296%22>⚫️</text><text y=%221.3em%22 x=%220.2em%22 font-size=%2276%22 fill=%22%23fff%22>sf</text></svg>">
 	{% block stylesheets %}
@@ -38,6 +39,31 @@
 	{% block javascripts %}
 	<!-- jQuery -->
 	<script src="{{asset('js/jquery.min.js')}}"></script>
+	<script>
+	// Envoi automatique du jeton CSRF sur tous les appels AJAX mutants (POST/PUT/PATCH/DELETE, convention « api »).
+	// Les corps JSON (contentType application/json) ne sont pas altérés.
+	$(function () {
+		var token = $('meta[name="_csrf_token"]').attr('content');
+		if (!token) { return; }
+		$.ajaxPrefilter(function (options) {
+			var method = (options.type || '').toUpperCase();
+			if (['POST', 'PUT', 'PATCH', 'DELETE'].indexOf(method) === -1 || options.crossDomain) { return; }
+			if ((options.contentType || '').indexOf('json') !== -1) { return; }
+			var data = options.data;
+			if (typeof data === 'string') {
+				options.data = data + (data ? '&' : '') + '_csrf_token=' + encodeURIComponent(token);
+			} else if (typeof FormData !== 'undefined' && data instanceof FormData) {
+				data.append('_csrf_token', token);
+			} else if ($.isPlainObject(data)) {
+				options.data = $.extend({}, data, {_csrf_token: token});
+			} else if ($.isArray(data)) {
+				options.data = data.concat([{name: '_csrf_token', value: token}]);
+			} else if (data == null) {
+				options.data = {_csrf_token: token};
+			}
+		});
+	});
+	</script>
 	<!-- DataTable -->
 	<script src="{{ asset('js/datatables.min.js') }}"></script>
 	<script src="{{ asset('js/dataTables.bootstrap5.min.js') }}"></script>

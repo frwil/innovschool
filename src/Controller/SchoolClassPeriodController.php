@@ -13,6 +13,7 @@ use App\Repository\SchoolPeriodRepository;
 use App\Repository\StudyLevelRepository;
 use App\Service\OperationLogger;
 use App\Service\StudentStatusService;
+use App\Controller\Traits\CsrfProtectionTrait;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -35,6 +36,8 @@ use Symfony\Component\HttpFoundation\Session\SessionInterface;
 #[Route('/school-class-period')]
 final class SchoolClassPeriodController extends AbstractController
 {
+    use CsrfProtectionTrait;
+
     private School $currentSchool;
     private SchoolPeriod $currentPeriod;
     private EntityManagerInterface $entityManager;
@@ -1232,12 +1235,17 @@ final class SchoolClassPeriodController extends AbstractController
     #[Route('/assigned-subjects/{id}/delete', name: 'app_delete_assigned_subject', methods: ['DELETE'])]
     public function deleteAssignedSubject(
         int $id,
+        Request $request,
         EntityManagerInterface $entityManager,
         OperationLogger $operationLogger,
         SessionInterface $session
     ): JsonResponse {
         if (!$this->isGranted('perm', 'classes.assign_subjects')) {
             return new JsonResponse(['error' => 'Accès refusé'], 403);
+        }
+
+        if (!$this->csrfValid($request)) {
+            return new JsonResponse(['error' => 'Jeton CSRF invalide. Rechargez la page puis réessayez.'], 400);
         }
 
         $this->session = $session;
@@ -1290,6 +1298,10 @@ final class SchoolClassPeriodController extends AbstractController
     ): JsonResponse {
         if (!$this->isGranted('perm', 'classes.assign_subjects')) {
             return new JsonResponse(['error' => 'Accès refusé'], 403);
+        }
+
+        if (!$this->csrfValid($request)) {
+            return new JsonResponse(['error' => 'Jeton CSRF invalide. Rechargez la page puis réessayez.'], 400);
         }
 
         $this->session = $session;

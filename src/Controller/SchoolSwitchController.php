@@ -15,11 +15,14 @@ use App\Service\ImageOptimizer; // à ajouter en haut
 use App\Service\OperationLogger; // <-- Ajout ici
 use App\Entity\SchoolStudyType;
 use App\Repository\UserBaseConfigurationsRepository;
+use App\Controller\Traits\CsrfProtectionTrait;
 use Symfony\Component\Validator\Validator\ValidatorInterface;
 
 
 class SchoolSwitchController extends AbstractController
 {
+    use CsrfProtectionTrait;
+
     #[Route('/choose-school', name: 'app_choose_school')]
     public function chooseSchool(
         SchoolRepository $schoolRepo,
@@ -64,6 +67,11 @@ class SchoolSwitchController extends AbstractController
         $studytypes = $studiesTypeRepo->findAll();
 
         if ($request->isMethod('POST')) {
+            if (!$this->csrfValid($request)) {
+                $this->addFlash('danger', 'Jeton de sécurité invalide. Rechargez la page puis réessayez.');
+                return $this->redirectToRoute('app_choose_school');
+            }
+
             $schoolId = (int) $request->request->get('school_id');
             $periodId = (int) $request->request->get('period_id');
 

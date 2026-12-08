@@ -26,11 +26,14 @@ use App\Entity\School;
 use Symfony\Component\HttpFoundation\Session\SessionInterface;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use App\Service\OperationLogger;
+use App\Controller\Traits\CsrfProtectionTrait;
 use Symfony\Component\HttpFoundation\Session\Session;
 
 #[Route('/school-class-subject')]
 final class SchoolClassSubjectController extends AbstractController
 {
+    use CsrfProtectionTrait;
+
     private EntityManagerInterface $entityManager;
     private School $currentSchool;
     private SchoolPeriod $currentPeriod;
@@ -160,6 +163,10 @@ final class SchoolClassSubjectController extends AbstractController
         $page = $request->query->getInt('page', 1);
         // Création du formulaire simple sans FormType (exemple rapide)
         if ($request->isMethod('POST')) {
+            if (!$this->csrfValid($request)) {
+                $this->addFlash('danger', 'Jeton de sécurité invalide. Rechargez la page puis réessayez.');
+                return $this->redirectToRoute('app_study_show', ['page' => $page]);
+            }
             $name = $request->request->get('name');
             $slug = $request->request->get('slug');
             $slug = $slugger->slug(strtolower($name));
@@ -258,6 +265,10 @@ final class SchoolClassSubjectController extends AbstractController
         $this->currentSchool = $this->entityManager->getRepository(School::class)->find($this->session->get('school_id'));
         $this->currentPeriod = $this->entityManager->getRepository(SchoolPeriod::class)->find($this->session->get('period_id'));
         if ($request->isMethod('POST')) {
+            if (!$this->csrfValid($request)) {
+                $this->addFlash('danger', 'Jeton de sécurité invalide. Rechargez la page puis réessayez.');
+                return $this->redirectToRoute('app_study_edit', ['id' => $subject->getId()]);
+            }
             $name = $request->request->get('name');
             $slug = $slugger->slug(strtolower($name));
             $page = $request->query->getInt('page', 1);
@@ -310,7 +321,10 @@ final class SchoolClassSubjectController extends AbstractController
     ): Response {
         $this->denyAccessUnlessGranted('perm', 'subjects.delete');
 
-        if ($this->isCsrfTokenValid('delete' . $subject->getId(), $request->request->get('_token'))) {
+        // Jeton du formulaire statique (intention delete{id}) ou du formulaire
+        // généré en JS dans la liste (intention fixe delete_subject).
+        if ($this->isCsrfTokenValid('delete' . $subject->getId(), $request->request->get('_token'))
+            || $this->isCsrfTokenValid('delete_subject', $request->request->get('_token'))) {
             $this->session = $session;
             $this->entityManager = $entityManager;
             $this->currentSchool = $this->entityManager->getRepository(School::class)->find($this->session->get('school_id'));
@@ -356,6 +370,10 @@ final class SchoolClassSubjectController extends AbstractController
     ): Response {
         if (!$this->isGranted('perm', 'subjects.assign')) {
             return $this->json(['status' => 'error', 'message' => 'Accès refusé'], 403);
+        }
+
+        if (!$this->csrfValid($request)) {
+            return $this->csrfFailureJson();
         }
 
         $this->session = $session;
@@ -555,6 +573,10 @@ final class SchoolClassSubjectController extends AbstractController
             return $this->json(['status' => 'error', 'message' => 'Accès refusé'], 403);
         }
 
+        if ($request->isMethod('POST') && !$this->csrfValid($request)) {
+            return $this->csrfFailureJson();
+        }
+
         if ($request->isMethod('POST')) {
             $name = $request->request->get('name');
         } else {
@@ -629,6 +651,10 @@ final class SchoolClassSubjectController extends AbstractController
     ): Response {
         if (!$this->isGranted('perm', 'subjects.assign')) {
             return $this->json(['status' => 'error', 'message' => 'Accès refusé'], 403);
+        }
+
+        if (!$this->csrfValid($request)) {
+            return $this->csrfFailureJson();
         }
 
         $this->session = $session;
@@ -767,6 +793,10 @@ final class SchoolClassSubjectController extends AbstractController
             return $this->json(['status' => 'error', 'message' => 'Accès refusé'], 403);
         }
 
+        if (!$this->csrfValid($request)) {
+            return $this->csrfFailureJson();
+        }
+
         $this->session = $session;
         $this->entityManager = $entityManager;
         $this->currentSchool = $this->entityManager->getRepository(School::class)->find($this->session->get('school_id'));
@@ -865,6 +895,10 @@ final class SchoolClassSubjectController extends AbstractController
     ): Response {
         if (!$this->isGranted('perm', 'subjects.edit')) {
             return $this->json(['status' => 'error', 'message' => 'Accès refusé'], 403);
+        }
+
+        if (!$this->csrfValid($request)) {
+            return $this->csrfFailureJson();
         }
 
         $this->session = $session;

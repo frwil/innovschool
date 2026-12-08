@@ -158,6 +158,7 @@
         </script>
     {% else %}
         <form method="post">
+            <input type="hidden" name="_csrf_token" value="{{ csrf_token('api') }}">
             <select name="school_id" class="form-control select2 mb-3" required>
                 <option value="">-- Sélectionnez l'établissement --</option>
                 {% for school in schools %}
