@@ -463,7 +463,18 @@ final class UserController extends AbstractController
     #[Route('/user/{id}/show', name: 'app_user_show_by_id', methods: ['GET'])]
     public function showById(SessionInterface $session, User $user, EntityManagerInterface $entityManager): Response
     {
-        $this->denyAccessUnlessGranted('perm', 'users.view');
+        // Distinction population / comptes (même logique que manageEdit) :
+        // la fiche d'un élève se voit avec students.view, celle d'un
+        // enseignant avec teachers.view, sans exiger users.view.
+        $populationView = false;
+        if (in_array('ROLE_STUDENT', $user->getRoles(), true)) {
+            $populationView = $this->isGranted('perm', 'students.view');
+        } elseif (in_array('ROLE_TEACHER', $user->getRoles(), true)) {
+            $populationView = $this->isGranted('perm', 'teachers.view');
+        }
+        if (!$this->isGranted('perm', 'users.view') && !$populationView) {
+            throw $this->createAccessDeniedException('Accès refusé.');
+        }
 
         $this->session = $session;
         $this->entityManager = $entityManager;
@@ -1165,7 +1176,7 @@ final class UserController extends AbstractController
     #[Route('/parent/search', name: 'app_parent_search')]
     public function searchParent(Request $request, EntityManagerInterface $em): JsonResponse
     {
-        if (!$this->isGranted('perm', 'users.view')) {
+        if (!$this->isGranted('perm', 'users.view') && !$this->isGranted('perm', 'students.view')) {
             return new JsonResponse(['error' => 'Accès refusé'], 403);
         }
 
@@ -1869,7 +1880,7 @@ final class UserController extends AbstractController
     #[Route('/student/duplicate-candidates', name: 'app_student_duplicate_candidates', methods: ['GET'])]
     public function duplicateStudentCandidates(Request $request, EntityManagerInterface $em, \App\Service\StudentNameSimilarityService $similarityService): JsonResponse
     {
-        if (!$this->isGranted('perm', 'users.view')) {
+        if (!$this->isGranted('perm', 'users.view') && !$this->isGranted('perm', 'students.view')) {
             return new JsonResponse(['error' => 'Accès refusé'], 403);
         }
 
@@ -1982,7 +1993,7 @@ final class UserController extends AbstractController
     #[Route('/student/{id}/status-history', name: 'app_student_status_history', methods: ['GET'])]
     public function studentStatusHistory(User $student, EntityManagerInterface $em): JsonResponse
     {
-        if (!$this->isGranted('perm', 'users.view')) {
+        if (!$this->isGranted('perm', 'users.view') && !$this->isGranted('perm', 'students.view')) {
             return new JsonResponse(['error' => 'Accès refusé'], 403);
         }
 

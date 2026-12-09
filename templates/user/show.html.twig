@@ -87,6 +87,7 @@
 						<input type="password" id="password" name="password" class="form-control" placeholder="Laisser vide pour ne pas modifier">
 					</div>
 					<div class="mb-3">
+						{% if is_granted('perm', 'users.reset_password') %}
 						<form method="post" action="{{ path('app_user_reset_password', {'id': user.id}) }}" class="d-inline">
 <input type="hidden" name="_csrf_token" value="{{ csrf_token('api') }}">
 							<input type="hidden" name="_token" value="{{ csrf_token('reset_password' ~ user.id) }}">
@@ -94,6 +95,7 @@
 								Réinitialiser le mot de passe
 							</button>
 						</form>
+						{% endif %}
 					</div>
 				</div>
 				{% if role == 'student' %}
@@ -155,10 +157,12 @@
 		</div>
 		<div>
 			<a href="{{ path('app_' ~ role ~ '_index') }}" class="btn btn-secondary btn-lg">Retour à la liste</a>
+			{% if is_granted('perm', 'users.delete') %}
 			<form class="delete-user-form d-inline" method="post" action="{{ path('app_user_delete', {'id': user.id}) }}" onsubmit="return confirm('Supprimer cet utilisateur ?');">
 				<input type="hidden" name="_token" value="{{ csrf_token('delete' ~ user.id) }}">
 				<button type="submit" class="btn btn-danger btn-lg">Supprimer</button>
 			</form>
+			{% endif %}
 		</div>
 
 	{% else %}
