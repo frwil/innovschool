@@ -27,24 +27,24 @@
 			</thead>
 			<tbody>
 				{% set i = 0 %}
-				{% for subject in subjectsClasses %}
+				{% for subject in subjects %}
 				<tr>
-					<td>{{ subject.studySubject.name }}</td>
-					<td>{{ subject.studySubject.slug }}</td>
+					<td>{{ subject.name }}</td>
+					<td>{{ subject.slug }}</td>
 					<td>
 						<div>
 							{% set page = (i / 10) | round(0, 'floor') + 1 %}
-							<a href="{{ path('app_study_manage', {'id': subject.studySubject.id}) }}"
-								class="btn btn-sm btn-info btn-manage-subject" data-id="{{ subject.studySubject.id }}"
+							<a href="{{ path('app_study_manage', {'id': subject.id}) }}"
+								class="btn btn-sm btn-info btn-manage-subject" data-id="{{ subject.id }}"
 								title="Gérer"><i class="fa fa-cog"></i></a>
-							<a href="{{ path('app_study_edit', {'id': subject.studySubject.id, 'page': page }) }}"
+							<a href="{{ path('app_study_edit', {'id': subject.id, 'page': page }) }}"
 								class="btn btn-sm btn-secondary" title="Modifier"><i class="fa fa-pencil-alt"></i></a>
 							{% if is_granted('ROLE_SUPER_ADMIN') %}
-							<form method="post" action="{{ path('app_study_delete', {'id': subject.studySubject.id}) }}"
+							<form method="post" action="{{ path('app_study_delete', {'id': subject.id}) }}"
 								style="display:inline;"
 								onsubmit="return confirm('Supprimer cette matière ?\nCeci aura une implication sur les évaluations et notes, sur les affectations dans les différentes classes.\nCette action est irréversible.');">
 								<input type="hidden" name="_token"
-									value="{{ csrf_token('delete' ~ subject.studySubject.id) }}">
+									value="{{ csrf_token('delete' ~ subject.id) }}">
 								<button class="btn btn-sm btn-danger" title="Supprimer"><i
 										class="fa fa-trash"></i></button>
 							</form>
