@@ -861,11 +861,11 @@ final class UserController extends AbstractController
             return new JsonResponse(['error' => 'Accès refusé'], 403);
         }
 
-        if (!$this->csrfValid($request)) {
-            return $this->csrfFailureJson();
-        }
-
         if ($request->isMethod('POST')) {
+            if (!$this->csrfValid($request)) {
+                return $this->csrfFailureJson();
+            }
+
             // Récupérer les données du formulaire
             $data = $request->request->all();
             $user->setFullname(strtoupper($data['lastName']) ?? $user->getFullname());

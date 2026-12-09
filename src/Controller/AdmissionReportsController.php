@@ -87,7 +87,7 @@ class AdmissionReportsController extends AbstractController
             return new JsonResponse(['error' => 'Accès refusé'], 403);
         }
 
-        if (!$this->csrfValid($request)) {
+        if ($request->isMethod('POST') && !$this->csrfValid($request)) {
             return $this->csrfFailureJson();
         }
 

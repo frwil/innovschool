@@ -386,7 +386,7 @@ class RegistrationCardController extends AbstractController
     {
         $this->denyAccessUnlessGranted('perm', 'registration_card.configure');
 
-        if (!$this->csrfValid($request)) {
+        if ($request->isMethod('POST') && !$this->csrfValid($request)) {
             return $this->csrfFailureRedirect($request);
         }
 
