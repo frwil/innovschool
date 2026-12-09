@@ -12,7 +12,6 @@ class BulletinRequestDTO
         public readonly ?int $templateId = null,
         public readonly ?int $studentId = null,
         public ?string $bulLang = null,
-        public ?int $passNote = null,
         public readonly ?string $printType = null,
         public readonly ?Array $studentIds=null
     ) {}
@@ -32,7 +31,6 @@ class BulletinRequestDTO
             $request->get('templateId') ? (int)$request->get('templateId') : null,
             $request->get('studentId') ? (int)$request->get('studentId') : null,
             $request->get('bulLang') ? (string)$request->get('bulLang') : 'fr',
-            $request->get('passNote') ? (int)$request->get('passNote') : 10,
             $request->get('printType') ? $request->get('printType') : null,
             is_array($studentIds) ? $studentIds : null
         );

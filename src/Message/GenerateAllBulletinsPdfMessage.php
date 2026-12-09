@@ -14,7 +14,6 @@ class GenerateAllBulletinsPdfMessage
         private int $schoolId,
         private int $periodId,
         private string $bulLang,
-        private int $passNote,
     ) {}
 
     public function getTaskId(): string { return $this->taskId; }
@@ -26,5 +25,4 @@ class GenerateAllBulletinsPdfMessage
     public function getSchoolId(): int { return $this->schoolId; }
     public function getPeriodId(): int { return $this->periodId; }
     public function getBulLang(): string { return $this->bulLang; }
-    public function passNote(): int { return $this->passNote; }
 }

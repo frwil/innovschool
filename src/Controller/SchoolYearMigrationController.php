@@ -11,6 +11,7 @@ use App\Repository\MigrationLogRepository;
 use App\Repository\SchoolClassPeriodRepository;
 use App\Repository\SchoolPeriodRepository;
 use App\Service\SchoolYearMigrationService;
+use App\Service\PassingNoteResolver;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -27,6 +28,7 @@ final class SchoolYearMigrationController extends AbstractController
     public function __construct(
         private EntityManagerInterface $em,
         private SchoolYearMigrationService $migrationService,
+        private PassingNoteResolver $passingNoteResolver,
     ) {}
 
     // ─────────────────────────────────────────────────────────────────────────
@@ -54,13 +56,20 @@ final class SchoolYearMigrationController extends AbstractController
 
         $sourcePeriod = $periodRepo->find($request->request->get('source_period'));
         $targetPeriod = $periodRepo->find($request->request->get('target_period'));
-        $passingGrade = (float) $request->request->get('passing_grade', 10);
         $options      = $this->extractOptions($request);
 
         if (!$sourcePeriod || !$targetPeriod || $sourcePeriod === $targetPeriod) {
             $this->addFlash('danger', 'Périodes invalides ou identiques.');
             return $this->redirectToRoute('app_year_migration_index');
         }
+
+        // Défaut : note de passage configurée (école/année) de la période
+        // source, sinon 10. Le champ reste librement modifiable.
+        $rawPassingGrade = $request->request->get('passing_grade');
+        $configuredDefault = $this->passingNoteResolver->resolveForPeriod($school, $sourcePeriod) ?? 10;
+        $passingGrade = ($rawPassingGrade !== null && $rawPassingGrade !== '')
+            ? (float) $rawPassingGrade
+            : (float) $configuredDefault;
 
         // Brouillon déjà en cours pour ces périodes ? La config soumise sera ignorée.
         $resumed = (bool) $this->em->getRepository(MigrationLog::class)->findOneBy([
@@ -418,13 +427,24 @@ final class SchoolYearMigrationController extends AbstractController
             return $this->redirectToRoute('app_school_period_index');
         }
 
+        $periods = $periodRepo->findAll();
+
+        // Défaut du champ « note de passage » par période source :
+        // le réglage école/année de la période, sinon 10.
+        $passingGradeByPeriod = [];
+        foreach ($periods as $period) {
+            $passingGradeByPeriod[$period->getId()] =
+                $this->passingNoteResolver->resolveForPeriod($school, $period) ?? 10;
+        }
+
         return $this->render('school_year_migration/index.html.twig', [
-            'periods'  => $periodRepo->findAll(),
+            'periods'  => $periods,
             'school'   => $school,
             'logs'     => $logRepo->findBySchool($school),
             // Présélection quand le wizard est déclenché après la création d'une période
             'source_period_id' => $request->query->getInt('source'),
             'target_period_id' => $request->query->getInt('target'),
+            'passingGradeByPeriod' => $passingGradeByPeriod,
         ]);
     }
 

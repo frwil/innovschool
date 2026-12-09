@@ -99,16 +99,15 @@ Bulletins de notes
                     </div>
                     <div class="col-md-3 mb-3">
                         <div class="form-group">
-                            <label for="notePass" class="form-label fw-bold">
-                                Note de passage
+                            <label class="form-label fw-bold">
+                                <i class="fas fa-check-circle"></i> Note de passage
                             </label>
-                            <select id="notePass" class="form-control select2" name="notePass">
-                                <option value="10" selected>10</option>
-                                <option value="11">11</option>
-                                <option value="12">12</option>
-                                <option value="13">13</option>
-                                <option value="14">14</option>
-                            </select>
+                            <div id="passing-note-info" class="alert alert-secondary py-2 mb-0">
+                                Sélectionnez une classe.
+                            </div>
+                            <small class="form-text text-muted">
+                                Définie dans les paramètres de l'école ou de la classe (superadmin).
+                            </small>
                         </div>
                     </div>
                     <div class="col-md-3 mb-3">
@@ -392,7 +391,11 @@ Bulletins de notes
         const $progressBarContainer = $('#progress-bar-container');
         const $generationMessages = $('#generation-messages');
         const $bulLangSelect = $('#bulLang');
-        const $notePassSelect = $('#notePass');
+        const $passingNoteInfo = $('#passing-note-info');
+
+        // Note de passage résolue pour la classe sélectionnée
+        // (null = non définie → les impressions sont bloquées côté client).
+        let resolvedPassingNote = null;
 
         // Variables pour le suivi de progression
         let progressInterval = null;
@@ -405,7 +408,7 @@ Bulletins de notes
             $periodicitySelect.val('').prop('disabled', true).trigger('change');
             $templateSelect.val('').trigger('change');
             $bulLangSelect.val('fr').trigger('change');
-            $notePassSelect.val('10').trigger('change');
+            resetPassingNoteInfo();
 
             $('[data-bs-toggle="tooltip"]').each(function () {
                 const tooltip = bootstrap.Tooltip.getInstance(this);
@@ -436,6 +439,59 @@ Bulletins de notes
 
         function showNotification(message, type = 'info') {
             $.notify(message, type);
+        }
+
+        function resetPassingNoteInfo() {
+            resolvedPassingNote = null;
+            $passingNoteInfo.removeClass('alert-warning alert-info').addClass('alert-secondary')
+                .html('Sélectionnez une classe.');
+        }
+
+        // Résolution serveur de la note de passage de la classe sélectionnée
+        // (override classe → réglage école/année → non définie).
+        function loadPassingNote() {
+            const classId = $classSelect.val();
+            if (!classId) {
+                resetPassingNoteInfo();
+                return;
+            }
+
+            $passingNoteInfo.removeClass('alert-warning alert-info').addClass('alert-secondary')
+                .html('<i class="fas fa-spinner fa-spin"></i> Chargement...');
+
+            $.ajax({
+                url: `{{ path('app_bulletin_passing_note') }}`,
+                method: 'GET',
+                data: { classId: classId },
+                success: function (data) {
+                    if (data.value === null || data.value === undefined) {
+                        resolvedPassingNote = null;
+                        $passingNoteInfo.removeClass('alert-secondary alert-info').addClass('alert-warning')
+                            .html('<i class="fas fa-exclamation-triangle me-1"></i> Non définie pour cette classe ni pour l\'école/année. Contactez un administrateur.');
+                    } else {
+                        resolvedPassingNote = data.value;
+                        const sourceLabel = data.source === 'class'
+                            ? 'définie au niveau de la classe'
+                            : 'définie au niveau de l\'école/année';
+                        $passingNoteInfo.removeClass('alert-secondary alert-warning').addClass('alert-info')
+                            .html(`<i class="fas fa-check-circle me-1"></i> <strong>${data.value}/20</strong> — ${sourceLabel}.`);
+                    }
+                },
+                error: function (xhr) {
+                    resolvedPassingNote = null;
+                    const errorMsg = xhr.responseJSON?.error || 'Impossible de charger la note de passage.';
+                    $passingNoteInfo.removeClass('alert-secondary alert-info').addClass('alert-warning')
+                        .html(`<i class="fas fa-exclamation-triangle me-1"></i> ${errorMsg}`);
+                }
+            });
+        }
+
+        function ensurePassingNote() {
+            if (resolvedPassingNote === null) {
+                showNotification('La note de passage n\'est pas définie pour cette classe ni pour l\'école/année. Contactez un administrateur.', 'error');
+                return false;
+            }
+            return true;
         }
 
         function updateProgressBarColor($progressBar, percentage) {
@@ -658,6 +714,7 @@ Bulletins de notes
             $downloadBtn.hide();
             $studentsTable.hide();
             $noStudentsMessage.show();
+            resetPassingNoteInfo();
 
             if (sectionId) {
                 $.ajax({
@@ -690,6 +747,7 @@ Bulletins de notes
             var defaultTemplate = {{ schoolTemplateId ?? 'null' }};
             var templateId = classTemplate || defaultTemplate;
             $templateSelect.val(templateId ? String(templateId) : '').trigger('change');
+            loadPassingNote();
         });
 
         function updatePeriodicity() {
@@ -755,6 +813,10 @@ Bulletins de notes
 
             if (!classId || !periodicityId || !bulletinType || !sectionId || !templateId) {
                 showNotification('Tous les champs sont obligatoires', 'error');
+                return;
+            }
+
+            if (!ensurePassingNote()) {
                 return;
             }
 
@@ -899,6 +961,10 @@ Bulletins de notes
                 return;
             }
 
+            if (!ensurePassingNote()) {
+                return;
+            }
+
             $btn.prop('disabled', true);
             $btn.html('<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span> Génération...');
 
@@ -908,10 +974,9 @@ Bulletins de notes
             const classId = $classSelect.val();
             const template = $templateSelect.val();
             const bulLang = $bulLangSelect.val();
-            const notePass = $notePassSelect.val();
 
             setTimeout(() => {
-                window.open(`{{ path('app_bulletin_frame')}}?studentId=${studentId}&bulletinType=${bulletinType}&periodicityId=${periodicityId}&classId=${classId}&templateId=${template}&bulLang=${bulLang}&notePass=${notePass}`, '_blank');
+                window.open(`{{ path('app_bulletin_frame')}}?studentId=${studentId}&bulletinType=${bulletinType}&periodicityId=${periodicityId}&classId=${classId}&templateId=${template}&bulLang=${bulLang}`, '_blank');
                 setTimeout(() => {
                     $btn.prop('disabled', false);
                     $btn.html('<i class="fas fa-eye"></i> Afficher');
@@ -934,6 +999,10 @@ Bulletins de notes
                 return;
             }
 
+            if (!ensurePassingNote()) {
+                return;
+            }
+
             const studentRow = $btn.closest('tr');
             const progressText = studentRow.find('.subject-progress-text').text();
             const progressMatch = progressText.match(/\((\d+)%\)/);
@@ -948,7 +1017,7 @@ Bulletins de notes
             $btn.prop('disabled', true)
                 .html('<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>');
 
-            const pdfUrl = `{{ path('app_bulletin_pdf_individual') }}?studentId=${studentId}&periodicityId=${periodicityId}&bulletinType=${bulletinType}&classId=${classId}&templateId=${templateId}&bulLang=${$bulLangSelect.val()}&notePass=${$notePassSelect.val()}`;
+            const pdfUrl = `{{ path('app_bulletin_pdf_individual') }}?studentId=${studentId}&periodicityId=${periodicityId}&bulletinType=${bulletinType}&classId=${classId}&templateId=${templateId}&bulLang=${$bulLangSelect.val()}`;
 
             const newWindow = window.open(pdfUrl, '_blank');
 
@@ -974,6 +1043,10 @@ Bulletins de notes
                 return;
             }
 
+            if (!ensurePassingNote()) {
+                return;
+            }
+
             const globalProgress = parseInt($progressPercentage.text().split('%')[0]);
             if (globalProgress < 100) {
                 if (!confirm(`La progression globale des matières n'est qu'à ${globalProgress}%. Voulez-vous quand même générer tous les bulletins PDF ?`)) {
@@ -984,7 +1057,7 @@ Bulletins de notes
             $generateAllPdfBtn.prop('disabled', true)
                 .html('<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span> Génération PDF...');
 
-            const pdfUrl = `{{ path('app_bulletin_pdf_all_chunked') }}?classId=${classId}&periodicityId=${periodicityId}&bulletinType=${bulletinType}&templateId=${templateId}&bulLang=${$bulLangSelect.val()}&notePass=${$notePassSelect.val()}`;
+            const pdfUrl = `{{ path('app_bulletin_pdf_all_chunked') }}?classId=${classId}&periodicityId=${periodicityId}&bulletinType=${bulletinType}&templateId=${templateId}&bulLang=${$bulLangSelect.val()}`;
 
             const newWindow = window.open(pdfUrl, '_blank');
 
@@ -1007,10 +1080,13 @@ Bulletins de notes
             const bulletinType = $bulletinTypeSelect.val();
             const templateId = $templateSelect.val();
             const bulLang = $bulLangSelect.val();
-            const notePass = $notePassSelect.val();
 
             if (!classId || !periodicityId || !bulletinType || !templateId) {
                 showNotification('Veuillez sélectionner tous les paramètres requis.', 'error');
+                return;
+            }
+
+            if (!ensurePassingNote()) {
                 return;
             }
 
@@ -1018,7 +1094,7 @@ Bulletins de notes
                 .html('<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span> Génération...');
 
             setTimeout(() => {
-                window.open(`{{ path('app_bulletin_frame')}}?studentId=&bulletinType=${bulletinType}&periodicityId=${periodicityId}&classId=${classId}&templateId=${templateId}&bulLang=${bulLang}&notePass=${notePass}&printType=full`, '_blank');
+                window.open(`{{ path('app_bulletin_frame')}}?studentId=&bulletinType=${bulletinType}&periodicityId=${periodicityId}&classId=${classId}&templateId=${templateId}&bulLang=${bulLang}&printType=full`, '_blank');
                 setTimeout(() => {
                     $generateAllBulletinsBtn.prop('disabled', false);
                     $generateAllBulletinsBtn.html('<i class="fas fa-print me-2"></i> Générer tous les bulletins');

@@ -12,6 +12,7 @@ use App\Service\BulletinRenderService;
 use App\Service\BulletinContextService;
 use App\Service\BulletinProgressService;
 use App\Service\BulletinGenerationService;
+use App\Service\PassingNoteResolver;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -35,7 +36,8 @@ class BulletinController extends AbstractController
         private BulletinRenderService $renderService,
         private BulletinProgressService $progressService,
         private PdfGenerator $pdfGenerator,
-        private MessageBusInterface $bus
+        private MessageBusInterface $bus,
+        private PassingNoteResolver $passingNoteResolver
     ) {
         $this->contextService->initializeFromSession();
     }
@@ -92,6 +94,29 @@ class BulletinController extends AbstractController
             return new JsonResponse(['error' => $e->getMessage()], Response::HTTP_BAD_REQUEST);
         } catch (\Exception $e) {
             return new JsonResponse(['error' => $e->getMessage()], Response::HTTP_INTERNAL_SERVER_ERROR);
+        }
+    }
+
+    #[Route('/bulletin/passing-note', name: 'app_bulletin_passing_note', methods: ['GET'])]
+    public function getPassingNote(Request $request): JsonResponse
+    {
+        $this->denyAccessUnlessGranted('perm', 'bulletins.view');
+
+        $classId = (int) $request->query->get('classId');
+        if (!$classId) {
+            return new JsonResponse(['error' => 'Paramètre classId manquant'], Response::HTTP_BAD_REQUEST);
+        }
+
+        try {
+            $class = $this->dataService->getClass($classId);
+            $note = $this->passingNoteResolver->resolveForClassWithSource($class);
+
+            return new JsonResponse([
+                'value' => $note['value'] ?? null,
+                'source' => $note['source'] ?? null,
+            ]);
+        } catch (\InvalidArgumentException $e) {
+            return new JsonResponse(['error' => $e->getMessage()], Response::HTTP_BAD_REQUEST);
         }
     }
 
@@ -218,7 +243,6 @@ class BulletinController extends AbstractController
                 $this->contextService->getCurrentSchool()->getId(),
                 $this->contextService->getCurrentPeriod()->getId(),
                 $dto->bulLang ?? 'fr',
-                $dto->passNote ?? 10,
             ));
 
             return new JsonResponse([
@@ -425,7 +449,6 @@ class BulletinController extends AbstractController
                     $dto->templateId,
                     $studentId,
                     $dto->bulLang ?? 'fr',
-                    $dto->passNote ?? 10,
                 );
 
                 $result = $this->generationService->generateIndividualBulletin($studentDto, $this->contextService);

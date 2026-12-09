@@ -62,6 +62,21 @@
 							Les élèves promus quittent l'établissement : aucune classe suivante n'est requise.
 						</small>
 					</div>
+					{% if is_granted('ROLE_SUPER_ADMIN') %}
+					<div class="mb-3">
+						<label for="passing-note" class="form-label">Note de passage des bulletins</label>
+						<select id="passing-note" name="passingNote" class="form-select">
+							<option value="">Hériter de l'école/année</option>
+							{% for note in 10..14 %}
+								<option value="{{ note }}" {% if class.passingNote == note %} selected {% endif %}>{{ note }}</option>
+							{% endfor %}
+						</select>
+						<small class="form-text text-muted">
+							Définie ici, elle prime sur le réglage de l'école pour cette année.
+							« Hériter » si l'école gère déjà la valeur.
+						</small>
+					</div>
+					{% endif %}
 					<button type="submit" class="btn btn-primary">Enregistrer</button>
 					<a href="{{ path('app_school_class_show', {'id': section.id}) }}" class="btn btn-secondary">Annuler</a>
 				</form>

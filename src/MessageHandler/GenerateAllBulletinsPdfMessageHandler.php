@@ -13,6 +13,7 @@ use App\Service\BulletinGenerator;
 use App\Repository\EvaluationRepository;
 use App\Service\PdfGenerator;
 use App\Service\BulletinProgressService;
+use App\Service\PassingNoteResolver;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 use Symfony\Component\Filesystem\Filesystem;
 use Psr\Log\LoggerInterface;
@@ -36,6 +37,7 @@ class GenerateAllBulletinsPdfMessageHandler
         private LoggerInterface $logger,
         private EntityManagerInterface $entityManager,
         private WindowsWorkerManager $windowsWorkerManager,
+        private PassingNoteResolver $passingNoteResolver,
         private string $projectDir
     ) {}
 
@@ -59,7 +61,6 @@ class GenerateAllBulletinsPdfMessageHandler
             $period = $this->periodRepo->find($message->getPeriodId());
             // Récupérer la langue du bulletin
             $bulLang = $message->getBulLang();
-            $passNote = $message->passNote();
 
             $this->logger->info('📊 Données récupérées', [
                 'taskId' => $taskId,
@@ -73,6 +74,11 @@ class GenerateAllBulletinsPdfMessageHandler
             if (!$class || !$template || !$user || !$school || !$period) {
                 throw new \Exception('Données manquantes pour la génération PDF');
             }
+
+            // Note de passage résolue côté serveur (classe → école/année).
+            // Non définie → exception claire, reportée dans la progression
+            // par le catch global.
+            $passNote = $this->passingNoteResolver->requireForClass($class);
 
             $students = $this->studentRepo->findActiveBySchoolClassPeriod($class);
             $totalStudents = count($students);

@@ -14,6 +14,7 @@ use App\Entity\SchoolClassPeriod;
 use App\Entity\SchoolClassSubject;
 use App\Entity\SchoolEvaluation;
 use App\Entity\SchoolPeriod;
+use App\Entity\SchoolPeriodSettings;
 use App\Entity\StudentClass;
 use App\Entity\SubjectGroup;
 use Doctrine\ORM\EntityManagerInterface;
@@ -174,6 +175,24 @@ class SchoolYearMigrationService
 
         $this->em->persist($log);
         $this->em->flush();
+
+        // Copie du réglage annuel école/année (note de passage des bulletins)
+        // vers la période cible. Idempotente : si la cible a déjà un réglage,
+        // on n'écrase jamais sa valeur (elle reste modifiable indépendamment).
+        $sourceSettings = $this->em->getRepository(SchoolPeriodSettings::class)
+            ->findOneBy(['school' => $school, 'period' => $sourcePeriod]);
+        if ($sourceSettings !== null) {
+            $targetSettings = $this->em->getRepository(SchoolPeriodSettings::class)
+                ->findOneBy(['school' => $school, 'period' => $targetPeriod]);
+            if ($targetSettings === null) {
+                $copy = new SchoolPeriodSettings();
+                $copy->setSchool($school)
+                    ->setPeriod($targetPeriod)
+                    ->setPassingNote($sourceSettings->getPassingNote());
+                $this->em->persist($copy);
+                $this->em->flush();
+            }
+        }
 
         return $log;
     }
@@ -1559,7 +1578,8 @@ class SchoolYearMigrationService
                 ->setClassOccurence($scp->getClassOccurence())
                 ->setClassMaster($scp->getClassMaster())
                 ->setEvaluationAppreciationTemplate($scp->getEvaluationAppreciationTemplate())
-                ->setReportCardTemplate($scp->getReportCardTemplate());
+                ->setReportCardTemplate($scp->getReportCardTemplate())
+                ->setPassingNote($scp->getPassingNote());
             $this->em->persist($new);
             if ($occId !== null) { $targetByOccurence[$occId] = $new; }
             $map[$scp->getId()] = $new;

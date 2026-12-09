@@ -102,6 +102,14 @@ class SchoolClassPeriod
     #[ORM\ManyToOne(targetEntity: ClassOccurence::class, inversedBy: 'schoolClassPeriods')]
     private ?ClassOccurence $classOccurence = null;
 
+    /**
+     * Note de passage des bulletins propre à la classe (10-14).
+     * null = hérite du réglage école/année (SchoolPeriodSettings) ;
+     * si aucun des deux n'est défini, l'impression des bulletins l'exige.
+     */
+    #[ORM\Column(nullable: true)]
+    private ?int $passingNote = null;
+
     public function __construct()
     {
         $this->studentClasses = new ArrayCollection();
@@ -526,6 +534,17 @@ public function getClassOccurence(): ?ClassOccurence
 public function setClassOccurence(?ClassOccurence $classOccurence): self
 {
     $this->classOccurence = $classOccurence;
+    return $this;
+}
+
+public function getPassingNote(): ?int
+{
+    return $this->passingNote;
+}
+
+public function setPassingNote(?int $passingNote): self
+{
+    $this->passingNote = $passingNote;
     return $this;
 }
 }

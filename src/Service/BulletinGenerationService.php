@@ -21,6 +21,7 @@ class BulletinGenerationService
         private ReportCardTemplateRepository $templateRepo,
         private EvaluationRepository $evaluationRepo,
         private BulletinDataService $bulletinDataService,
+        private PassingNoteResolver $passingNoteResolver,
     ) {}
 
     public function generateIndividualBulletin(BulletinRequestDTO $dto, BulletinContextService $context): array
@@ -32,6 +33,14 @@ class BulletinGenerationService
             throw new \InvalidArgumentException('Template non trouvé');
         }
 
+        // Note de passage résolue côté serveur (classe → école/année) :
+        // plus aucune valeur reçue de l'URL.
+        $class = $this->classRepo->find($dto->classId);
+        if (!$class) {
+            throw new \InvalidArgumentException('Classe non trouvée');
+        }
+        $passNote = $this->passingNoteResolver->requireForClass($class);
+
         // Gestion du mode "Annuel"
         $groupedFrames = null;
         if ($dto->periodicityId === 'all') {
@@ -39,7 +48,7 @@ class BulletinGenerationService
         }
 
         if ($dto->printType === 'full') {
-            return $this->generateAllBulletinsForClass($dto, $context, $template, $groupedFrames);
+            return $this->generateAllBulletinsForClass($dto, $context, $template, $groupedFrames, $passNote);
         }
 
         $htmlResult = $this->bulletinGenerator->generateBulletinA(
@@ -56,7 +65,7 @@ class BulletinGenerationService
             1,
             1,
             $dto->bulLang ?? 'fr',
-            $dto->passNote ?? 10,
+            $passNote,
             $dto->printType ?? null,
             $groupedFrames,
         );
@@ -68,7 +77,7 @@ class BulletinGenerationService
         ];
     }
 
-    private function generateAllBulletinsForClass(BulletinRequestDTO $dto, BulletinContextService $context, ReportCardTemplate $template, ?array $groupedFrames = null): array
+    private function generateAllBulletinsForClass(BulletinRequestDTO $dto, BulletinContextService $context, ReportCardTemplate $template, ?array $groupedFrames, int $passNote): array
     {
         $class = $this->classRepo->find($dto->classId);
         if (!$class) {
@@ -103,7 +112,7 @@ class BulletinGenerationService
                 count($students),
                 $index + 1,
                 $dto->bulLang ?? 'fr',
-                $dto->passNote ?? 10,
+                $passNote,
                 $dto->printType ?? 'full',
                 $groupedFrames,
             );
@@ -166,6 +175,8 @@ class BulletinGenerationService
             throw new \InvalidArgumentException('Classe non trouvée');
         }
 
+        $passNote = $this->passingNoteResolver->requireForClass($class);
+
         $template = $this->templateRepo->find($dto->templateId);
         if (!$template) {
             throw new \InvalidArgumentException('Template non trouvé');
@@ -194,7 +205,7 @@ class BulletinGenerationService
                 count($students),
                 $index + 1,
                 $dto->bulLang ?? 'fr',
-                $dto->passNote ?? 10,
+                $passNote,
                 null,
                 $groupedFrames,
             );

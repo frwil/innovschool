@@ -578,7 +578,21 @@ final class SchoolClassPeriodController extends AbstractController
             $this->applyNextOccurences($this->currentSchool, $class->getClassOccurence(), $request->request->all('next_occurences'), $request->request->has('is_final_level') ? '1' : '0', $entityManager);
 
 
-            // Ajoute ici les autres champs à éditer si besoin
+            // Note de passage des bulletins (superadmin uniquement) :
+            // vide = hérite du réglage école/année, sinon valeur 10-14.
+            if (in_array('ROLE_SUPER_ADMIN', $this->getUser()->getRoles(), true)) {
+                $rawPassingNote = $request->request->get('passingNote');
+                if ($rawPassingNote === null || $rawPassingNote === '') {
+                    $class->setPassingNote(null);
+                } else {
+                    $passingNote = (int) $rawPassingNote;
+                    if ($passingNote < 10 || $passingNote > 14) {
+                        $this->addFlash('warning', 'Note de passage ignorée : valeur invalide (10 à 14 attendus).');
+                    } else {
+                        $class->setPassingNote($passingNote);
+                    }
+                }
+            }
 
             try {
                 $entityManager->flush();

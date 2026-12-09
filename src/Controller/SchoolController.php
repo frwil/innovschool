@@ -9,6 +9,7 @@ use App\Entity\StudyLevel;
 use App\Entity\User;
 use App\Form\SchoolType;
 use App\Entity\SchoolPeriod;
+use App\Entity\SchoolPeriodSettings;
 use App\Repository\SchoolRepository;
 use App\Service\EmailGeneratorService;
 use App\Service\ImageOptimizer;
@@ -206,6 +207,40 @@ final class SchoolController extends AbstractController
                 $school->setLogo($logoName);
             }
 
+            // Réglage annuel de la note de passage des bulletins (superadmin
+            // uniquement) : upsert SchoolPeriodSettings(school, période).
+            // « Vide » = suppression de la ligne (retour à « non définie »).
+            if (in_array('ROLE_SUPER_ADMIN', $this->getUser()->getRoles(), true)) {
+                $settingsPeriodId = $request->request->get('passingNotePeriod');
+                if ($settingsPeriodId) {
+                    $settingsPeriod = $entityManager->getRepository(SchoolPeriod::class)->find($settingsPeriodId);
+                    if ($settingsPeriod) {
+                        $settings = $entityManager->getRepository(SchoolPeriodSettings::class)
+                            ->findOneBy(['school' => $school, 'period' => $settingsPeriod]);
+                        $rawNote = $request->request->get('passingNote');
+                        $note = ($rawNote !== null && $rawNote !== '') ? (int) $rawNote : null;
+                        if ($note !== null && ($note < 10 || $note > 14)) {
+                            return $this->json([
+                                'status' => 'error',
+                                'message' => 'Note de passage invalide (valeurs admises : 10 à 14).',
+                            ], Response::HTTP_BAD_REQUEST);
+                        }
+                        if ($note === null) {
+                            if ($settings) {
+                                $entityManager->remove($settings);
+                            }
+                        } else {
+                            if (!$settings) {
+                                $settings = new SchoolPeriodSettings();
+                                $settings->setSchool($school)->setPeriod($settingsPeriod);
+                                $entityManager->persist($settings);
+                            }
+                            $settings->setPassingNote($note);
+                        }
+                    }
+                }
+            }
+
             $entityManager->flush();
 
             // Log l'opération de modification d'école
@@ -232,9 +267,21 @@ final class SchoolController extends AbstractController
         $schoolId=$request->get('id');
         $school= $entityManager->getRepository(School::class)->find($schoolId);
 
+        // Réglages annuels existants (note de passage par période) — servent
+        // à pré-remplir le bloc superadmin du formulaire.
+        $periodPassingNotes = [];
+        foreach ($entityManager->getRepository(SchoolPeriodSettings::class)->findBy(['school' => $school]) as $settings) {
+            $periodId = $settings->getPeriod()?->getId();
+            if ($periodId !== null) {
+                $periodPassingNotes[$periodId] = $settings->getPassingNote();
+            }
+        }
+
         return $this->render('school/edit.html.twig', [
             'school' => $school,
             'reportCardTemplates' => $entityManager->getRepository(\App\Entity\ReportCardTemplate::class)->findBy([], ['name' => 'ASC']),
+            'periods' => $entityManager->getRepository(SchoolPeriod::class)->findBy([], ['name' => 'DESC']),
+            'periodPassingNotes' => $periodPassingNotes,
         ]);
     }
 

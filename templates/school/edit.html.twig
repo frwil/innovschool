@@ -64,11 +64,48 @@
 						</div>
 					</div>
 				</div>
+				{% if is_granted('ROLE_SUPER_ADMIN') %}
+				<div class="row">
+					<div class="col-12"><h5 class="mt-3 mb-2">Réglages annuels (superadmin)</h5></div>
+					<div class="col-md-6">
+						<div class="mb-3">
+							<label for="passingNotePeriod" class="form-label">Année scolaire</label>
+							<select id="passingNotePeriod" name="passingNotePeriod" class="form-control">
+								{% for period in periods %}
+									<option value="{{ period.id }}">{{ period.name }}</option>
+								{% endfor %}
+							</select>
+							<small class="form-text text-muted">Le réglage ci-contre s'applique à cette année, pour cet établissement uniquement.</small>
+						</div>
+					</div>
+					<div class="col-md-6">
+						<div class="mb-3">
+							<label for="passingNote" class="form-label">Note de passage des bulletins</label>
+							<select id="passingNote" name="passingNote" class="form-control">
+								<option value="">Non définie (exigée à l'impression)</option>
+								{% for note in 10..14 %}
+									<option value="{{ note }}">{{ note }}</option>
+								{% endfor %}
+							</select>
+							<small class="form-text text-muted">Valeur par défaut des classes de l'année ; une classe peut la surcharger.</small>
+						</div>
+					</div>
+				</div>
+				{% endif %}
 				<button type="submit" class="btn btn-primary" id="edit-school-form-submit">Enregistrer les modifications</button>
 			</form>
 		</div>
 	</div>
 	<script>
+		{% if is_granted('ROLE_SUPER_ADMIN') %}
+		var periodPassingNotes = {{ periodPassingNotes|json_encode|raw }};
+		function syncPassingNoteSelect() {
+			var note = periodPassingNotes[$('#passingNotePeriod').val()];
+			$('#passingNote').val(note === undefined || note === null ? '' : note);
+		}
+		$('#passingNotePeriod').on('change', syncPassingNoteSelect);
+		syncPassingNoteSelect();
+		{% endif %}
 		$('#edit-school-form').on('submit', function (e) {
 			e.preventDefault();
 			var formData = new FormData(this);
