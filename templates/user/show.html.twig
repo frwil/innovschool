@@ -4,7 +4,6 @@
 {% endblock %}
 
 {% block body %}
-	{% if 'ROLE_ADMIN' in app.user.roles or 'ROLE_SUPER_ADMIN' in app.user.roles %}
 		<div class="three">
   <h1>
 			{% if 'ROLE_STUDENT' in user.roles %}
@@ -164,10 +163,6 @@
 			</form>
 			{% endif %}
 		</div>
-
-	{% else %}
-		<div class="alert alert-danger mt-4">Vous n'avez pas accès à cette page.</div>
-	{% endif %}
 
 <script>
 $(function() {
