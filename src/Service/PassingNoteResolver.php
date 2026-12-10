@@ -12,7 +12,8 @@ use Doctrine\ORM\EntityManagerInterface;
  * Résolution de la note de passage des bulletins :
  *   classe (SchoolClassPeriod::$passingNote)
  *   → école/année (SchoolPeriodSettings::$passingNote)
- *   → null : non définie, l'impression des bulletins l'exige.
+ *   → valeur par défaut (DEFAULT_PASSING_NOTE = 10) : les bulletins restent
+ *     imprimables même sans configuration.
  *
  * La résolution part du SchoolClassPeriod lui-même (son école et sa période),
  * jamais du contexte de session : le worker asynchrone peut ainsi résoudre
@@ -20,26 +21,28 @@ use Doctrine\ORM\EntityManagerInterface;
  */
 class PassingNoteResolver
 {
+    public const DEFAULT_PASSING_NOTE = 10;
+
     public function __construct(
         private EntityManagerInterface $entityManager,
     ) {}
 
     /**
-     * Note de passage effective d'une classe, ou null si non définie.
+     * Note de passage effective d'une classe (jamais null : défaut 10).
      */
-    public function resolveForClass(SchoolClassPeriod $schoolClassPeriod): ?int
+    public function resolveForClass(SchoolClassPeriod $schoolClassPeriod): int
     {
-        return $this->resolveForClassWithSource($schoolClassPeriod)['value'] ?? null;
+        return $this->resolveForClassWithSource($schoolClassPeriod)['value'];
     }
 
     /**
      * Note de passage effective d'une classe avec son origine
-     * ('class' = override de la classe, 'school' = réglage école/année),
-     * ou null si aucun des deux niveaux n'est défini.
+     * ('class' = override de la classe, 'school' = réglage école/année,
+     * 'default' = valeur par défaut 10, aucun des deux niveaux défini).
      *
-     * @return array{value: int, source: 'class'|'school'}|null
+     * @return array{value: int, source: 'class'|'school'|'default'}
      */
-    public function resolveForClassWithSource(SchoolClassPeriod $schoolClassPeriod): ?array
+    public function resolveForClassWithSource(SchoolClassPeriod $schoolClassPeriod): array
     {
         if ($schoolClassPeriod->getPassingNote() !== null) {
             return ['value' => $schoolClassPeriod->getPassingNote(), 'source' => 'class'];
@@ -47,26 +50,18 @@ class PassingNoteResolver
 
         $note = $this->resolveForPeriod($schoolClassPeriod->getSchool(), $schoolClassPeriod->getPeriod());
         if ($note === null) {
-            return null;
+            return ['value' => self::DEFAULT_PASSING_NOTE, 'source' => 'default'];
         }
 
         return ['value' => $note, 'source' => 'school'];
     }
 
     /**
-     * Note de passage effective d'une classe ; lève une exception claire si
-     * elle n'est définie ni au niveau de la classe ni au niveau école/année.
+     * Note de passage effective d'une classe (défaut 10 si non configurée).
      */
     public function requireForClass(SchoolClassPeriod $schoolClassPeriod): int
     {
-        $note = $this->resolveForClass($schoolClassPeriod);
-        if ($note === null) {
-            throw new \InvalidArgumentException(
-                'La note de passage n\'est définie ni pour cette classe, ni pour l\'école/année.'
-            );
-        }
-
-        return $note;
+        return $this->resolveForClass($schoolClassPeriod);
     }
 
     /**

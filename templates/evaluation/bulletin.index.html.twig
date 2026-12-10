@@ -395,6 +395,12 @@ Bulletins de notes
 
         // Note de passage résolue pour la classe sélectionnée
         // (null = non définie → les impressions sont bloquées côté client).
+
+        // Droits de configuration + pages de définition de la note de passage.
+        const canDefineClassPassingNote = {{ is_granted('perm', 'classes.edit') ? 'true' : 'false' }};
+        const canDefineSchoolPassingNote = {{ is_granted('perm', 'schools.edit') ? 'true' : 'false' }};
+        const classPassingNoteEditUrl = "{{ path('app_school_class_edit', {'id': '__ID__'}) }}";
+        const schoolPassingNoteEditUrl = "{{ path('app_school_edit', {'id': app.session.get('school_id')}) }}";
         let resolvedPassingNote = null;
 
         // Variables pour le suivi de progression
@@ -470,11 +476,24 @@ Bulletins de notes
                             .html('<i class="fas fa-exclamation-triangle me-1"></i> Non définie pour cette classe ni pour l\'école/année. Contactez un administrateur.');
                     } else {
                         resolvedPassingNote = data.value;
-                        const sourceLabel = data.source === 'class'
-                            ? 'définie au niveau de la classe'
-                            : 'définie au niveau de l\'école/année';
-                        $passingNoteInfo.removeClass('alert-secondary alert-warning').addClass('alert-info')
-                            .html(`<i class="fas fa-check-circle me-1"></i> <strong>${data.value}/20</strong> — ${sourceLabel}.`);
+                        if (data.source === 'class') {
+                            $passingNoteInfo.removeClass('alert-secondary alert-warning').addClass('alert-info')
+                                .html(`<i class="fas fa-check-circle me-1"></i> <strong>${data.value}/20</strong> — définie au niveau de la classe.`);
+                        } else if (data.source === 'school') {
+                            $passingNoteInfo.removeClass('alert-secondary alert-warning').addClass('alert-info')
+                                .html(`<i class="fas fa-check-circle me-1"></i> <strong>${data.value}/20</strong> — définie au niveau de l\'école/année.`);
+                        } else {
+                            // Valeur par défaut (10) : accès direct aux pages de définition.
+                            let buttons = '';
+                            if (canDefineClassPassingNote) {
+                                buttons += `<a href="${classPassingNoteEditUrl.replace('__ID__', classId)}" class="btn btn-sm btn-outline-primary ms-2"><i class="fas fa-sliders-h me-1"></i>Définir pour la classe</a>`;
+                            }
+                            if (canDefineSchoolPassingNote) {
+                                buttons += `<a href="${schoolPassingNoteEditUrl}" class="btn btn-sm btn-outline-secondary ms-2"><i class="fas fa-school me-1"></i>École/année</a>`;
+                            }
+                            $passingNoteInfo.removeClass('alert-secondary alert-warning').addClass('alert-info')
+                                .html(`<i class="fas fa-info-circle me-1"></i> <strong>${data.value}/20</strong> — valeur par défaut.${buttons}`);
+                        }
                     }
                 },
                 error: function (xhr) {
