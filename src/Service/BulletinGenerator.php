@@ -479,10 +479,25 @@ class BulletinGenerator
                 $totalModuleMatiere[$tid] = 0;
             }
             $csg = 0;
-            foreach ($subjectGroups as $sg) {
+            // Sections du bulletin : les groupes de matières, plus une section
+            // pour les matières SANS groupe (elles doivent figurer au bulletin).
+            $sections = $subjectGroups;
+            if (count(array_filter($subjectsClass, fn ($s) => $s->getGroup() === null)) > 0) {
+                $sections[] = new class {
+                    public function getId(): ?int { return null; }
+                    public function getDescription(): string { return 'MATIÈRES'; }
+                };
+            }
+            foreach ($sections as $sg) {
                 $subjectsFiltered = array_filter($subjectsClass, function ($s) use ($sg) {
+                    if ($sg->getId() === null) {
+                        return $s->getGroup() === null;
+                    }
                     return $s->getGroup() && $s->getGroup()->getId() == $sg->getId();
                 });
+                if (count($subjectsFiltered) === 0) {
+                    continue;
+                }
                 $k = 0;
                 foreach ($periods as $periode) {
                     $tid = $periode->getId();
@@ -582,7 +597,7 @@ class BulletinGenerator
                 $lignesEntete[] = $i;
                 $sheet->getStyle('A' . $i   . ':E' . $i - 2 + (int)(($j + $k)))->applyFromArray($styleBorders);
                 $sheet->insertNewRowBefore($i + $j + $k, 3);
-                if ($csg < count($subjectGroups) - 1)
+                if ($csg < count($sections) - 1)
                     foreach (range('I', $lastCol) as $col) {
                         $sheet->setCellValue($col . ($i + $j + $k + 1), $sheet->getCell($col . '9')->getValue());
                         $sheet->setCellValue($col . ($i + $j + $k + 2), $sheet->getCell($col . '10')->getValue());
