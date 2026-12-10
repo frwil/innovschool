@@ -368,11 +368,9 @@ final class SchoolClassPeriodController extends AbstractController
             }
         }
 
-        // Exclure les classes sans élèves (comptes actifs dans la période)
-        $classes = array_filter($classes, function (SchoolClassPeriod $class) use ($studentStatusService) {
-            return count($studentStatusService->getActiveStudentClasses($class)) > 0;
-        });
-
+        // Toutes les classes de la section pour l'école + période en cours,
+        // avec ou sans élèves (une classe vide reste sélectionnable pour la
+        // saisie des notes et les affectations).
         $data = [];
         foreach ($classes as $class) {
             $data[] = [
@@ -393,49 +391,41 @@ final class SchoolClassPeriodController extends AbstractController
         }
 
         $sectionId = $request->query->get('sectionId');
-        $classes = $entityManager->getRepository(Classe::class)->findBy(['studyLevel' => $sectionId]);
         $this->session = $session;
         $this->entityManager = $entityManager;
         $this->currentSchool = $this->entityManager->getRepository(School::class)->find($this->session->get('school_id'));
         $this->currentPeriod = $this->entityManager->getRepository(SchoolPeriod::class)->find($this->session->get('period_id'));
-        if (in_array('ROLE_SUPER_ADMIN', $this->getUser()->getRoles())) {
-            // Toutes les classes de la section présentes dans l'école + période
-            // en cours, avec ou sans élèves : une classe vide doit rester
-            // gérable (affectations, mappings, évaluations à zéro).
-            $scps = $this->entityManager->getRepository(SchoolClassPeriod::class)
-                ->findBy(['period' => $this->currentPeriod, 'school' => $this->currentSchool]);
-            $classes = [];
-            $seen = [];
-            foreach ($scps as $scp) {
-                $classe = $scp->getClassOccurence()->getClasse();
-                if ((int) $classe->getStudyLevel()->getId() === (int) $sectionId && !isset($seen[$classe->getId()])) {
-                    $seen[$classe->getId()] = true;
-                    $classes[] = $classe;
-                }
-            }
-        } else {
-            $config = $this->getConnectedUser()->getBaseConfigurations()->toArray();
-            if (count($config) > 0) {
-                $ids = array_map(function ($c) {
-                    return $c->getId();
-                }, $classes);
-                $classes = $entityManager->getRepository(ClassOccurence::class)->findBy(['classe' => $ids]);
-                $classes = array_map(function ($c) {
-                    return $c->getId();
-                }, $classes);
-                $classes = $entityManager->getRepository(SchoolClassPeriod::class)->findBy(['classOccurence' => $classes]);
 
-                $classes = array_filter($classes, function ($class) use ($config, $sectionId, $classes) {
-                    return in_array($class->getId(), count($config[0]->getClassList()) > 0 ? $config[0]->getClassList() : array_map(fn($c) => $c->getId(), $classes)) && $class->getClassOccurence()->getClasse()->getStudyLevel()->getId() == $sectionId;
-                });
-                $ids = [];
-                foreach ($classes as $class) {
-                    $ids[] = $class->getClassOccurence()->getClasse()->getId();
-                }
-                $classes = $entityManager->getRepository(Classe::class)->findBy(['id' => $ids]);
-            } else {
-                // Sans configuration (ou liste vide) : toutes les classes de la section.
-                $classes = $entityManager->getRepository(Classe::class)->findBy(['studyLevel' => $sectionId]);
+        // Classes-périodes de la section, scopées à l'école + période en cours
+        // (avec ou sans élèves : une classe vide reste gérable). Le catalogue
+        // global n'est plus renvoyé : « Sixième », « Cinquième », etc. sans
+        // classe-période pour l'école n'ont rien à faire dans les sélecteurs.
+        $catalogue = $entityManager->getRepository(Classe::class)->findBy(['studyLevel' => $sectionId]);
+        $occurrences = $entityManager->getRepository(ClassOccurence::class)->findBy(['classe' => $catalogue]);
+        $scps = $entityManager->getRepository(SchoolClassPeriod::class)->findBy([
+            'classOccurence' => $occurrences,
+            'school' => $this->currentSchool,
+            'period' => $this->currentPeriod,
+        ]);
+
+        // Restriction UserBaseConfiguration (non-superadmin) si une liste de
+        // classes explicite est configurée.
+        if (!in_array('ROLE_SUPER_ADMIN', $this->getUser()->getRoles(), true)) {
+            $configs = $this->getConnectedUser()->getBaseConfigurations()->toArray();
+            if (count($configs) > 0 && count($configs[0]->getClassList()) > 0) {
+                $allowed = array_map(fn ($c) => (int) $c, $configs[0]->getClassList());
+                $scps = array_filter($scps, fn (SchoolClassPeriod $s) => in_array($s->getId(), $allowed, true));
+            }
+        }
+
+        // Classes du catalogue correspondantes (dédoublonnées).
+        $classes = [];
+        $seen = [];
+        foreach ($scps as $scp) {
+            $classe = $scp->getClassOccurence()->getClasse();
+            if (!isset($seen[$classe->getId()])) {
+                $seen[$classe->getId()] = true;
+                $classes[] = $classe;
             }
         }
 
