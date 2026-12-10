@@ -58,6 +58,15 @@
 											<i class="fas fa-trash" title="Supprimer"></i>
 										</button>
 									</form>
+									{% if is_granted('ROLE_SUPER_ADMIN') %}
+									<form method="post" action="{{ path('app_school_class_classe_delete', {'id': classe.id}) }}" onsubmit="return confirm('SUPPRESSION FORCÉE : la classe du catalogue et TOUTES ses occurrences, classes-périodes, affectations, paiements et présences seront supprimés définitivement. Continuer ?');">
+										<input type="hidden" name="_token" value="{{ csrf_token('delete' ~ classe.id) }}">
+										<input type="hidden" name="force" value="1">
+										<button type="submit" class="btn btn-lg btn-dark" title="Suppression forcée (superadmin)">
+											<i class="fas fa-bomb"></i>
+										</button>
+									</form>
+									{% endif %}
 								{% endif %}
 								</td>
 							</tr>

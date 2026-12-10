@@ -28,6 +28,11 @@ use App\Entity\Classe;
 use App\Entity\ClassOccurence;
 use App\Entity\ClassOccurenceSchoolConfig;
 use App\Entity\SubjectGroup;
+use App\Entity\SchoolClassSubject;
+use App\Entity\SchoolClassPaymentModal;
+use App\Entity\SchoolClassAdmissionPayment;
+use App\Entity\SchoolClassAttendance;
+use App\Entity\StudentAttendance;
 use App\Repository\ClasseRepository;
 use App\Entity\School;
 use Doctrine\Persistence\ManagerRegistry;
@@ -691,6 +696,14 @@ final class SchoolClassPeriodController extends AbstractController
             $this->currentSchool = $this->entityManager->getRepository(School::class)->find($this->session->get('school_id'));
             $this->currentPeriod = $this->entityManager->getRepository(SchoolPeriod::class)->find($this->session->get('period_id'));
             $classeId = $class->getClassOccurence()->getClasse()->getId();
+            // Suppression forcée (superadmin uniquement) : nettoie d'abord les
+            // données rattachées sans cascade (affectations, paiements,
+            // présences) pour ne pas buter sur les FK.
+            $force = $request->request->get('force') === '1'
+                && in_array('ROLE_SUPER_ADMIN', $this->getUser()->getRoles(), true);
+            if ($force) {
+                $this->forceRemoveSchoolClassPeriodData($class, $this->entityManager);
+            }
             // 1. Supprimer d'abord le SchoolClassPeriod
             $this->entityManager->remove($class);
             try {
@@ -721,7 +734,7 @@ final class SchoolClassPeriodController extends AbstractController
                     $this->entityManager->flush();
                 }
                 $operationLogger->log(
-                    'SUPPRESSION D\'AFFECTATION D\'UNE CLASSE ' . $className,
+                    ($force ? 'SUPPRESSION FORCÉE ' : 'SUPPRESSION D\'AFFECTATION ') . 'D\'UNE CLASSE ' . $className,
                     'SUCCESS',
                     'SchoolClassPeriod',
                     null,
@@ -1438,10 +1451,28 @@ final class SchoolClassPeriodController extends AbstractController
         $this->denyAccessUnlessGranted('perm', 'classes.delete');
 
         if ($this->isCsrfTokenValid('delete' . $classe->getId(), $request->request->get('_token'))) {
+            // Suppression forcée (superadmin uniquement) : supprime la classe
+            // du catalogue avec ses occurrences, leurs classes-périodes et
+            // toutes les données rattachées (affectations, paiements, présences).
+            $force = $request->request->get('force') === '1'
+                && in_array('ROLE_SUPER_ADMIN', $this->getUser()->getRoles(), true);
             try {
+                if ($force) {
+                    foreach ($classe->getClassOccurences() as $occurence) {
+                        foreach ($occurence->getSchoolClassPeriods() as $scp) {
+                            $this->forceRemoveSchoolClassPeriodData($scp, $entityManager);
+                            $entityManager->remove($scp);
+                        }
+                        // Config de promotion de l'occurrence (liens vers les classes suivantes)
+                        foreach ($entityManager->getRepository(ClassOccurenceSchoolConfig::class)->findBy(['classOccurence' => $occurence]) as $config) {
+                            $entityManager->remove($config);
+                        }
+                        $entityManager->remove($occurence);
+                    }
+                }
                 $entityManager->remove($classe);
                 $entityManager->flush();
-                $this->addFlash('success', 'Classe supprimée avec succès.');
+                $this->addFlash('success', $force ? 'Classe et données rattachées supprimées définitivement.' : 'Classe supprimée avec succès.');
             } catch (\Exception $e) {
                 $this->addFlash('danger', 'Erreur lors de la suppression de la classe : ' . $e->getMessage());
             }
@@ -1449,5 +1480,31 @@ final class SchoolClassPeriodController extends AbstractController
             $this->addFlash('danger', 'Jeton CSRF invalide.');
         }
         return $this->redirectToRoute('app_school_class_index');
+    }
+
+    /**
+     * Supprime les données rattachées à une classe-période qui n'ont pas de
+     * cascade en base (affectations de matières, modalités de paiement,
+     * paiements d'admission, présences). Réservé à la suppression forcée du
+     * superadmin : les relations avec cascade (élèves, mappings modules,
+     * abonnements) suivent automatiquement à la suppression de la classe.
+     */
+    private function forceRemoveSchoolClassPeriodData(SchoolClassPeriod $class, EntityManagerInterface $entityManager): void
+    {
+        foreach ($class->getSchoolClassSubjects() as $row) {
+            $entityManager->remove($row);
+        }
+        foreach ($class->getPaymentModals() as $row) {
+            $entityManager->remove($row);
+        }
+        foreach ($class->getAdmissionPayments() as $row) {
+            $entityManager->remove($row);
+        }
+        foreach ($class->getSchoolClassAttendances() as $row) {
+            $entityManager->remove($row);
+        }
+        foreach ($class->getStudentAttendances() as $row) {
+            $entityManager->remove($row);
+        }
     }
 }
