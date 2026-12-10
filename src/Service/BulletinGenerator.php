@@ -327,8 +327,15 @@ class BulletinGenerator
         $validStudentIds = array_keys($validStudentsForStats);
 
 
-        // Précharge toutes les matières de la classe/groupe/période/école
-        $subjectsClass = $this->schoolClassSubjectRepo->findBy(['group' => $subjectGroupsIds, 'schoolClassPeriod' => $class], ['group' => 'ASC']);
+        // Précharge toutes les matières de la classe/groupe/période/école.
+        // Attention : les matières SANS groupe doivent figurer au bulletin —
+        // un findBy(['group' => $ids]) les exclurait (IN (... NULL) ne matche
+        // jamais les NULL en SQL).
+        $subjectsClass = $this->schoolClassSubjectRepo->findBy(['schoolClassPeriod' => $class], ['group' => 'ASC']);
+        $subjectsClass = array_values(array_filter(
+            $subjectsClass,
+            fn ($scs) => $scs->getGroup() === null || in_array($scs->getGroup()->getId(), $subjectGroupsIds, true)
+        ));
         if (!$subjectsClass) {
             throw new NotFoundHttpException('Aucun sujet trouvé pour cette classe.');
         }
