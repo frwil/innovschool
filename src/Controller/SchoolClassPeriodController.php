@@ -399,19 +399,18 @@ final class SchoolClassPeriodController extends AbstractController
         $this->currentSchool = $this->entityManager->getRepository(School::class)->find($this->session->get('school_id'));
         $this->currentPeriod = $this->entityManager->getRepository(SchoolPeriod::class)->find($this->session->get('period_id'));
         if (in_array('ROLE_SUPER_ADMIN', $this->getUser()->getRoles())) {
-            $schoolClassPeriod = $this->entityManager->getRepository(SchoolClassPeriod::class)->findBy(['period' => $this->currentPeriod, 'school' => $this->currentSchool]);
-            foreach ($schoolClassPeriod as $scp) {
-                $studentClasses[] = $studentStatusService->getActiveStudentClasses($scp);
-            }
-
-            if ($studentClasses) {
-                $classes = [];
-                $c_id = [];
-                foreach ($studentClasses as $sc) {
-                    foreach ($sc as $co) {
-                        if ($co->getSchoolClassPeriod()->getClassOccurence()->getClasse()->getStudyLevel()->getId() == $sectionId && !in_array($co->getSchoolClassPeriod()->getClassOccurence()->getClasse()->getId(), $c_id)) $classes[] = $co->getSchoolClassPeriod()->getClassOccurence()->getClasse();
-                        $c_id[] = $co->getSchoolClassPeriod()->getClassOccurence()->getClasse()->getId();
-                    }
+            // Toutes les classes de la section présentes dans l'école + période
+            // en cours, avec ou sans élèves : une classe vide doit rester
+            // gérable (affectations, mappings, évaluations à zéro).
+            $scps = $this->entityManager->getRepository(SchoolClassPeriod::class)
+                ->findBy(['period' => $this->currentPeriod, 'school' => $this->currentSchool]);
+            $classes = [];
+            $seen = [];
+            foreach ($scps as $scp) {
+                $classe = $scp->getClassOccurence()->getClasse();
+                if ((int) $classe->getStudyLevel()->getId() === (int) $sectionId && !isset($seen[$classe->getId()])) {
+                    $seen[$classe->getId()] = true;
+                    $classes[] = $classe;
                 }
             }
         } else {
