@@ -57,9 +57,15 @@
 			} else if ($.isPlainObject(data)) {
 				options.data = $.extend({}, data, {_csrf_token: token});
 			} else if ($.isArray(data)) {
-				options.data = data.concat([{name: '_csrf_token', value: token}]);
+				// Serialiser en chaîne : un tableau laissé tel quel ferait planter
+				// jQuery 3.3.1 (s.data.replace) sur les méthodes avec contenu.
+				options.data = $.param(data.concat([{name: '_csrf_token', value: token}]));
 			} else if (data == null) {
-				options.data = {_csrf_token: token};
+				// Jeton dans l'URL : un objet data ajouté ici contournerait la
+				// conversion de jQuery (faite avant les prefilters) et ferait
+				// planter s.data.replace sur POST/PUT/DELETE. L'URL fonctionne
+				// pour toutes les méthodes (le serveur lit le query en secours).
+				options.url = (options.url || '') + ((options.url || '').indexOf('?') !== -1 ? '&' : '?') + '_csrf_token=' + encodeURIComponent(token);
 			}
 		});
 	});
