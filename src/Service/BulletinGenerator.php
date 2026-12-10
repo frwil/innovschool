@@ -158,7 +158,8 @@ class BulletinGenerator
             // Filtrer par les évaluations DE LA CLASSE (pas toutes les écoles) :
             // sinon des lignes orphelines (ex. UA1/UA2 d'une autre année/école)
             // font apparaître des colonnes vides sur le bulletin.
-            $classModules = $this->subjectModuleRepo->findBy(['class' => $class, 'period' => $period, 'school' => $school]);
+            $scp = $this->classRepo->findOneBy(['id' => $classId, 'period' => $currentPeriod, 'school' => $currentSchool]);
+            $classModules = $scp ? $this->subjectModuleRepo->findBy(['class' => $scp, 'period' => $currentPeriod, 'school' => $currentSchool]) : [];
             $periodsEval = $this->evaluationRepo->findBy(['time' => $periods, 'classSubjectModule' => $classModules]);
             $periodList = [];
             foreach ($periodsEval as $period) {
