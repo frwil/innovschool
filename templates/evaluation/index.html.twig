@@ -735,21 +735,6 @@ endblock %} {% block stylesheets %}
           }, {
             data: null,
             render: function (data, type, row) {
-              // Vérifier si c'est le module "Ecrit"
-              if (row.moduleName === 'Ecrit') {
-                // Vérifier s'il y a d'autres modules disponibles
-                let hasOtherModules = false;
-                modulesTable.rows().every(function () {
-                  const rowData = this.data();
-                  if (rowData.subjectId === row.subjectId &&
-                    rowData.classId === row.classId &&
-                    rowData.moduleName !== 'Ecrit') {
-                    hasOtherModules = true;
-                    return false; // Sortir de la boucle
-                  }
-                });
-
-                render: function (data, type, row) {
             var html = '';
             if (canEvalEdit) {
               html += `<button class="btn btn-sm btn-primary edit-module" data-id="${row.id}">Modifier</button> `;
