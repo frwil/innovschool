@@ -591,8 +591,8 @@ class BulletinGenerator
                 $sheet->setCellValue('J' . (195 + count($subjectGroups) * 3), ($totalGroupes) . '/' . ($totalModuleGroupes ?? 0));
                 $sheet->setCellValue(chr(71 + $p) . (196 + count($subjectGroups) * 3), round(($totalGroupe[$tid] / ($totalModuleGroupe[$tid] > 0 ? $totalModuleGroupe[$tid] : 1) * 20), 2) ?? 0);
                 $sheet->setCellValue('J' . (196 + count($subjectGroups) * 3), round(($totalGroupes / ($totalModuleGroupes > 0 ? $totalModuleGroupes : 1) * 20), 2) ?? 0);
-                $sheet->setCellValue(chr(71 + $p) . (197 + count($subjectGroups) * 3), $this->appreciationService->getAppreciationByNote($template, $sheet->getCell(chr(71 + $p) . (196 + count($subjectGroups) * 3))->getValue()));
-                $sheet->setCellValue('J' . (197 + count($subjectGroups) * 3), $this->appreciationService->getAppreciationByNote($template, $sheet->getCell('J' . (196 + count($subjectGroups) * 3))->getValue()));
+                $sheet->setCellValue(chr(71 + $p) . (197 + count($subjectGroups) * 3), $template ? $this->appreciationService->getAppreciationByNote($template, $sheet->getCell(chr(71 + $p) . (196 + count($subjectGroups) * 3))->getValue()) : '');
+                $sheet->setCellValue('J' . (197 + count($subjectGroups) * 3), $template ? $this->appreciationService->getAppreciationByNote($template, $sheet->getCell('J' . (196 + count($subjectGroups) * 3))->getValue()) : '');
                 if (isset($moyennesPeriodes[$tid])) $sheet->setCellValue(chr(71 + $p) . (198 + count($subjectGroups) * 3), $this->formatRank($this->getRank($sheet->getCell(chr(71 + $p) . (196 + count($subjectGroups) * 3))->getValue(), $moyennesPeriodes[$tid]), count($students), $bulLang ?? 'fr'));
                 if (isset($moyennes)) $sheet->setCellValue('J' . (198 + count($subjectGroups) * 3), $this->formatRank($this->getRank($sheet->getCell('J' . (196 + count($subjectGroups) * 3))->getValue(), $moyennes), count($students), $bulLang ?? 'fr'));
 
