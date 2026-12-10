@@ -155,7 +155,11 @@ class BulletinGenerator
         } else {
             $periodicity = $this->frameRepo->findById($periodicityId);
             $periods = $this->timeRepo->findBy(['evaluationFrame' => $periodicity]);
-            $periodsEval = $this->evaluationRepo->findBy(['time' => $periods]);
+            // Filtrer par les évaluations DE LA CLASSE (pas toutes les écoles) :
+            // sinon des lignes orphelines (ex. UA1/UA2 d'une autre année/école)
+            // font apparaître des colonnes vides sur le bulletin.
+            $classModules = $this->subjectModuleRepo->findBy(['class' => $class, 'period' => $period, 'school' => $school]);
+            $periodsEval = $this->evaluationRepo->findBy(['time' => $periods, 'classSubjectModule' => $classModules]);
             $periodList = [];
             foreach ($periodsEval as $period) {
                 $periodId = $period->getTime()->getId();

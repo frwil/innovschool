@@ -104,7 +104,13 @@ class BulletinRenderService
             } else {
                 $periodicity = $this->frameRepo->findBy(['id' => $dto->periodicityId]);
                 $times = $this->timeRepo->findBy(['evaluationFrame' => $periodicity]);
-                $evaluations = $this->evaluationRepo->findBy(['time' => $times]);
+                // Limiter aux évaluations de la classe : les lignes orphelines
+                // d'autres écoles/années (ex. UA1/UA2) ne doivent pas créer de
+                // colonnes vides sur le bulletin.
+                $classModules = $this->entityManager
+                    ->getRepository(\App\Entity\ClassSubjectModule::class)
+                    ->findBy(['class' => $class, 'period' => $period, 'school' => $school]);
+                $evaluations = $this->evaluationRepo->findBy(['time' => $times, 'classSubjectModule' => $classModules]);
                 $periodList = [];
                 foreach ($evaluations as $evaluation) {
                     $timeId = $evaluation->getTime()->getId();
