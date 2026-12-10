@@ -152,7 +152,9 @@ endblock %} {% block stylesheets %}
       <div class="row">
         <div class="col-md-12">
           <div class="card">
-            <div class="card-header">Liste des matières affectées</div>
+            <div class="card-header">Liste des matières affectées
+              <span id="assigned-subjects-count" class="badge bg-primary ms-2">0</span>
+            </div>
             <div class="card-body">
               <form method="post" action="" id="show-assign-subjects-form">
                 <div class="row">
@@ -1591,6 +1593,13 @@ endblock %} {% block stylesheets %}
       paging: false,
       info: false
     });
+    // Compteur de matières de la classe sélectionnée : mis à jour à chaque
+    // dessin de la table (chargement, changement de classe, suppression...).
+    $('#assigned-subjects-table').on('draw.dt', function () {
+      var count = $('#assigned-subjects-table').DataTable().rows().count();
+      $('#assigned-subjects-count').text(count);
+    });
+
     $('#assigned-subjects-table').on('click', '.delete-subject', function () {
       const subjectId = $(this).data('id');
       if (confirm('Voulez-vous vraiment supprimer cette matière affectée ?')) {
