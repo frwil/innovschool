@@ -100,6 +100,14 @@
         font-weight: bold;
         font-style: italic;
     }
+
+    /* Note saisie mais pas (encore) enregistrée en base : fond rouge + alerte */
+    td.cell-unsaved {
+        background-color: #f8d7da !important;
+        color: #842029 !important;
+        font-weight: bold;
+        border: 1px solid #f5c2c7 !important;
+    }
 </style>
 
 <script>
@@ -215,6 +223,17 @@
                     );
                     localStorage.setItem('pending_notes', JSON.stringify(updatedNotes));
 
+                    // Retirer le marquage rouge des cellules correspondantes
+                    $('#sheetjs-table').find('td[contenteditable="true"]').each(function () {
+                        const c = $(this);
+                        if (String(c.data('student-id')) === String(note.studentId) &&
+                            String(c.data('module-id')) === String(note.moduleId) &&
+                            String(c.data('time-id')) === String(note.timeId)) {
+                            c.removeClass('cell-unsaved');
+                            c.removeData('pending-value');
+                        }
+                    });
+
                     $.notify('Note réessayée avec succès.', 'success');
 
                     // Si il reste des notes, réessayer la suivante
@@ -227,6 +246,53 @@
                 // Garder la note dans localStorage pour reprise ultérieure
             });
         }
+
+        // Vérification à la sortie de la page : toutes les notes de la grille
+        // doivent être en base. Les notes rouges (échec de sauvegarde) et les
+        // notes en attente (localStorage) sont renvoyées en « keepalive » ; si
+        // l'enregistrement n'est pas garanti, le navigateur avertit l'utilisateur.
+        window.addEventListener('beforeunload', function (e) {
+            const csrfToken = $('meta[name="_csrf_token"]').attr('content') || '';
+            const saveUrl = '{{ path("app_update_evaluation") }}';
+            const pendingNotes = JSON.parse(localStorage.getItem('pending_notes') || '[]');
+            const sentKeys = {};
+
+            function forceSend(studentId, moduleId, value, timeId, classId) {
+                const key = studentId + '|' + moduleId + '|' + timeId;
+                if (sentKeys[key]) return;
+                sentKeys[key] = true;
+                const form = new FormData();
+                form.append('_csrf_token', csrfToken);
+                form.append('studentId', studentId);
+                form.append('moduleId', moduleId);
+                form.append('value', value);
+                form.append('timeId', timeId);
+                form.append('classId', classId);
+                try {
+                    fetch(saveUrl, { method: 'POST', body: form, keepalive: true });
+                } catch (err) {
+                    /* dernier recours : localStorage déjà en place */
+                }
+            }
+
+            // 1. Notes en attente (localStorage)
+            for (const note of pendingNotes) {
+                forceSend(note.studentId, note.moduleId, note.value, note.timeId, note.classId);
+            }
+
+            // 2. Cellules rouges non encore envoyées
+            document.querySelectorAll('.cell-unsaved').forEach(function (cellEl) {
+                const c = $(cellEl);
+                const v = c.data('pending-value');
+                if (v === undefined || v === null || v === '') return;
+                forceSend(c.data('student-id'), c.data('module-id'), v, c.data('time-id'), c.data('class-id'));
+            });
+
+            if (pendingNotes.length > 0 || document.querySelectorAll('.cell-unsaved').length > 0) {
+                e.preventDefault();
+                e.returnValue = 'Des notes ne sont pas encore enregistrées en base. Un nouvel essai vient d\'être tenté : si vous quittez, vérifiez leur présence plus tard.';
+            }
+        });
 
         // Gestion du changement de niveau d'étude
         $('#sectionId').on('change', function () {
@@ -674,6 +740,9 @@
             }, 3, 1000).then(function (response) {
                 if (response.success) {
                     $.notify('Note mise à jour avec succès.', 'success');
+                    // La note est en base : retirer le marquage « non enregistrée »
+                    cell.removeClass('cell-unsaved');
+                    cell.removeData('pending-value');
                     // Supprimer la sauvegarde de l'ancienne valeur
                     cell.removeData('old-value');
 
@@ -691,8 +760,13 @@
             }).catch(function (err) {
                 console.error('Erreur après tentatives:', err);
 
+                // La valeur saisie reste affichée, marquée en rouge : elle n'est
+                // PAS en base tant que la sauvegarde n'a pas réussi.
+                cell.addClass('cell-unsaved');
+                cell.data('pending-value', value);
+
                 if (err.xhr && err.xhr.status === 502) {
-                    $.notify('Erreur temporaire du serveur. La note est sauvegardée localement.', 'warning');
+                    $.notify('Erreur temporaire du serveur. Note NON enregistrée (affichée en rouge) — réessai automatique.', 'warning');
 
                     // Stocker dans localStorage
                     const pendingNotes = JSON.parse(localStorage.getItem('pending_notes') || '[]');
@@ -709,11 +783,7 @@
                     // Planifier une reprise
                     setTimeout(retryPendingNotes, 3000);
                 } else {
-                    $.notify('Erreur lors de la sauvegarde. Valeur restaurée.', 'error');
-                    cell.text(oldValue);
-                    if (oldValue === '') {
-                        cell.removeClass('number-cell');
-                    }
+                    $.notify('La note n\'a PAS été enregistrée en base (cellule en rouge). Quittez la page pour déclencher un nouvel essai, ou re-saisissez la valeur.', 'error');
                 }
             }).finally(function () {
                 // Réactiver la cellule
