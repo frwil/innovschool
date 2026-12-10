@@ -33,6 +33,7 @@ use App\Entity\SchoolClassPaymentModal;
 use App\Entity\SchoolClassAdmissionPayment;
 use App\Entity\SchoolClassAttendance;
 use App\Entity\StudentAttendance;
+use App\Entity\SectionCategorySubject;
 use App\Repository\ClasseRepository;
 use App\Entity\School;
 use Doctrine\Persistence\ManagerRegistry;
@@ -1468,6 +1469,17 @@ final class SchoolClassPeriodController extends AbstractController
                             $entityManager->remove($config);
                         }
                         $entityManager->remove($occurence);
+                    }
+                    // Types de numérotation et sujets de catégorie de section
+                    // attachés à la classe (FK sans cascade).
+                    foreach ($entityManager->getRepository(SchoolClassNumberingType::class)->findBy(['classe' => $classe]) as $row) {
+                        $entityManager->remove($row);
+                    }
+                    foreach ($entityManager->getRepository(SectionCategorySubject::class)->findBy(['sectionCategory' => $classe]) as $row) {
+                        foreach ($row->getSchoolClassSubjects() as $scs) {
+                            $entityManager->remove($scs);
+                        }
+                        $entityManager->remove($row);
                     }
                 }
                 $entityManager->remove($classe);
