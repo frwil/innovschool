@@ -518,6 +518,11 @@ class BulletinGenerator
                         $sName = $sName->getName();
                     }
                     $sheet->setCellValue('F' . $i + $j + $k + 1, $sName);
+                    // Nom de matière long : police légèrement réduite pour
+                    // tenir dans la cellule.
+                    if (mb_strlen((string) $sName) > 15) {
+                        $sheet->getStyle('F' . ($i + $j + $k + 1))->getFont()->setSize(9);
+                    }
                     $modulesFiltered = array_filter($modules, function ($m) use ($sId) {
                         return $m->getSubject()->getId() == $sId;
                     });
